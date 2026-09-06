@@ -694,37 +694,63 @@ export default function PDFViewer() {
     if (!obsPanel || !obsPanel.title) { alert('Title is required.'); return; }
     const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
     const token = localStorage.getItem('orarch_token');
+    const isEdit = !!obsPanel.id;
+    const body = {
+      documentId: docId,
+      projectId: projectId || null,
+      x: obsPanel.x,
+      y: obsPanel.y,
+      title: obsPanel.title,
+      description: obsPanel.description,
+      priority: obsPanel.priority,
+      trade: obsPanel.trade,
+      status: obsPanel.status,
+      deadline: obsPanel.deadline || null,
+      responsibleCompany: obsPanel.responsibleCompany,
+      apartment: obsPanel.apartment,
+      floor: obsPanel.floor,
+      category: obsPanel.category,
+    };
     try {
-      const resp = await fetch(`${BASE_URL}/observations`, {
-        method: 'POST',
+      const resp = await fetch(`${BASE_URL}/observations${isEdit ? '/' + obsPanel.id : ''}`, {
+        method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          documentId: docId,
-          projectId: projectId || null,
-          x: obsPanel.x,
-          y: obsPanel.y,
-          title: obsPanel.title,
-          description: obsPanel.description,
-          priority: obsPanel.priority,
-          trade: obsPanel.trade,
-          status: obsPanel.status,
-          deadline: obsPanel.deadline || null,
-          responsibleCompany: obsPanel.responsibleCompany,
-          apartment: obsPanel.apartment,
-          floor: obsPanel.floor,
-          category: obsPanel.category,
-        }),
+        body: JSON.stringify(body),
       });
       if (resp.ok) {
         const saved = await resp.json();
-        setObservations(list => [...list, saved]);
+        setObservations(list => isEdit ? list.map(o => o.id === saved.id ? saved : o) : [...list, saved]);
         setObsPanel(null);
+        setActiveObsId(null);
       } else {
         alert('Failed to save observation.');
       }
     } catch (e) {
       console.error('Failed to save observation:', e);
       alert('Failed to save observation.');
+    }
+  };
+
+  const deleteObservation = async () => {
+    if (!obsPanel || !obsPanel.id) return;
+    if (!window.confirm('Delete this observation?')) return;
+    const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+    const token = localStorage.getItem('orarch_token');
+    try {
+      const resp = await fetch(`${BASE_URL}/observations/${obsPanel.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (resp.ok) {
+        setObservations(list => list.filter(o => o.id !== obsPanel.id));
+        setObsPanel(null);
+        setActiveObsId(null);
+      } else {
+        alert('Failed to delete observation.');
+      }
+    } catch (e) {
+      console.error('Failed to delete observation:', e);
+      alert('Failed to delete observation.');
     }
   };
 
@@ -836,7 +862,20 @@ export default function PDFViewer() {
 
   const handleOverlayClick = (e) => {
     if (mode === 'zoomwindow') return;
-    if (!mode) return;
+    if (!mode) {
+      const rawPt = pointFromEvent(e);
+      let hit = null;
+      let hitDist = Infinity;
+      observations.forEach(o => {
+        const d = dist(rawPt, { x: o.x, y: o.y }) * scale;
+        if (d < 14 && d < hitDist) { hit = o; hitDist = d; }
+      });
+      if (hit) {
+        setActiveObsId(hit.id);
+        setObsPanel({ ...hit, deadline: hit.deadline || '' });
+      }
+      return;
+    }
     const rawPt = pointFromEvent(e);
     const pt = snapToNearbyPoint(rawPt);
     if (mode === 'polyline' || mode === 'area') {
@@ -1087,7 +1126,7 @@ export default function PDFViewer() {
       {obsPanel && (
         <div style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: '320px', background: '#2d2f31', borderLeft: '1px solid #555', boxShadow: '-4px 0 16px rgba(0,0,0,0.4)', zIndex: 40, padding: '16px', overflowY: 'auto', color: '#fff' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <h3 style={{ margin: 0, fontSize: '15px' }}>New Observation</h3>
+            <h3 style={{ margin: 0, fontSize: '15px' }}>{obsPanel.id ? 'Edit Observation' : 'New Observation'}</h3>
             <button onClick={() => setObsPanel(null)} style={{ background: 'none', border: 'none', color: '#ccc', cursor: 'pointer' }}><X size={18} /></button>
           </div>
           {[
@@ -1132,7 +1171,10 @@ export default function PDFViewer() {
             </select>
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button onClick={() => setObsPanel(null)} style={{ flex: 1, padding: '9px', border: '1px solid #555', borderRadius: '6px', background: 'transparent', color: '#fff', fontSize: '13px', cursor: 'pointer' }}>Cancel</button>
+            {obsPanel.id && (
+              <button onClick={deleteObservation} style={{ padding: '9px 12px', border: '1px solid #EF4444', borderRadius: '6px', background: 'transparent', color: '#EF4444', fontSize: '13px', cursor: 'pointer' }}>Delete</button>
+            )}
+            <button onClick={() => { setObsPanel(null); setActiveObsId(null); }} style={{ flex: 1, padding: '9px', border: '1px solid #555', borderRadius: '6px', background: 'transparent', color: '#fff', fontSize: '13px', cursor: 'pointer' }}>Cancel</button>
             <button onClick={saveObservation} style={{ flex: 1, padding: '9px', border: 'none', borderRadius: '6px', background: '#2563EB', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Save</button>
           </div>
         </div>
