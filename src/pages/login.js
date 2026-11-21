@@ -143,13 +143,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div style={{ textAlign: 'center', fontSize: '13px', color: '#64748B' }}>
-            Need to create a new account?{' '}
-            <span onClick={() => router.push('/register')}
-              style={{ color: '#2563EB', fontWeight: 600, cursor: 'pointer' }}>
-              Register here →
-            </span>
-          </div>
         </div>
       </div>
     </div>

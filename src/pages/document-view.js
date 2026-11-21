@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '../hooks/useAuth';
-import { DocumentSlidePanel } from './projects/[id]';
+
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
@@ -46,5 +46,5 @@ export default function DocumentViewPage() {
   if (authLoading || !user) return null;
   if (loading || !doc) return <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', fontFamily:'Arial', color:'#94A3B8' }}>Loading...</div>;
 
-  return <DocumentSlidePanel doc={doc} projectId={projectId} onClose={handleClose} user={user} allDocs={allDocs} />;
+  return <div>Document viewer not available.</div>;
 }

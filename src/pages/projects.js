@@ -4,8 +4,6 @@ import { useAuth } from '../hooks/useAuth';
 import { projects } from '../lib/api';
 import Topbar from '../components/Topbar';
 
-// ─── Icons ────────────────────────────────────────────────────────────────────
-
 function IconGrid() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -16,7 +14,6 @@ function IconGrid() {
     </svg>
   );
 }
-
 function IconChevron({ open }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
@@ -25,7 +22,6 @@ function IconChevron({ open }) {
     </svg>
   );
 }
-
 function IconCheck() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -33,7 +29,6 @@ function IconCheck() {
     </svg>
   );
 }
-
 function IconLocation() {
   return (
     <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -42,7 +37,6 @@ function IconLocation() {
     </svg>
   );
 }
-
 function IconOrg() {
   return (
     <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
@@ -53,7 +47,6 @@ function IconOrg() {
     </svg>
   );
 }
-
 function ProjectAvatar({ name, size = 36 }) {
   const initials = (name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   const colors = ['#2563EB','#7C3AED','#059669','#D97706','#DC2626','#0EA5E9'];
@@ -66,21 +59,15 @@ function ProjectAvatar({ name, size = 36 }) {
     }}>{initials}</div>
   );
 }
-
-// ─── View Toggle ──────────────────────────────────────────────────────────────
-
 function ViewToggle({ view, setView }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-
   useEffect(() => {
     const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
-
   const label = view === 'org' ? 'BY ORGANISATION' : view === 'list' ? 'LIST' : 'GRID';
-
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
       <div ref={ref} style={{ position: 'relative' }}>
@@ -126,9 +113,6 @@ function ViewToggle({ view, setView }) {
     </div>
   );
 }
-
-// ─── Project Row ──────────────────────────────────────────────────────────────
-
 function ProjectRow({ project, onClick }) {
   const [hovered, setHovered] = useState(false);
   return (
@@ -154,18 +138,13 @@ function ProjectRow({ project, onClick }) {
     </div>
   );
 }
-
-// ─── Project Card ─────────────────────────────────────────────────────────────
-
 const colorPalette = ['#2563EB','#0EA5E9','#7C3AED','#059669','#D97706','#DC2626'];
 const statusBg    = { ACTIVE:'#DCFCE7', ON_HOLD:'#FEF9C3', COMPLETED:'#DBEAFE', ARCHIVED:'#F1F5F9' };
 const statusColor = { ACTIVE:'#15803D', ON_HOLD:'#A16207', COMPLETED:'#1D4ED8', ARCHIVED:'#64748B' };
-
 function formatDate(d) {
-  if (!d) return '—';
+  if (!d) return '\u2014';
   return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
-
 function ProjectCard({ project, index, onClick }) {
   const [hovered, setHovered] = useState(false);
   const color = colorPalette[index % colorPalette.length];
@@ -187,7 +166,7 @@ function ProjectCard({ project, index, onClick }) {
           </span>
         </div>
         <div style={{ fontSize: '12px', color: '#94A3B8', marginBottom: '8px' }}>
-          {project.clientName || 'No client'} · {project.location || 'No location'}
+          {project.clientName || 'No client'} \u00b7 {project.location || 'No location'}
         </div>
         {project.projectCode && (
           <div style={{ fontSize: '11px', color: '#64748B', background: '#F8FAFC', padding: '4px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '8px' }}>
@@ -201,9 +180,6 @@ function ProjectCard({ project, index, onClick }) {
     </div>
   );
 }
-
-// ─── Org View ─────────────────────────────────────────────────────────────────
-
 function OrgView({ projects: list, onSelect }) {
   const groups = {};
   list.forEach(p => {
@@ -231,26 +207,130 @@ function OrgView({ projects: list, onSelect }) {
     </div>
   );
 }
-
-// ─── Main Page ────────────────────────────────────────────────────────────────
-
+const EMPTY_FORM = { name: '', projectCode: '', clientName: '', location: '', startDate: '', endDate: '', description: '' };
+function NewProjectModal({ onClose, onCreated }) {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim()) { setError('Project name is required.'); return; }
+    setSaving(true);
+    setError('');
+    try {
+      const payload = { name: form.name.trim() };
+      if (form.projectCode.trim()) payload.projectCode = form.projectCode.trim();
+      if (form.clientName.trim()) payload.clientName = form.clientName.trim();
+      if (form.location.trim()) payload.location = form.location.trim();
+      if (form.startDate) payload.startDate = form.startDate;
+      if (form.endDate) payload.endDate = form.endDate;
+      if (form.description.trim()) payload.description = form.description.trim();
+      const created = await projects.create(payload);
+      onCreated(created);
+    } catch (err) {
+      setError('Failed to create project. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const inputStyle = {
+    width: '100%', padding: '9px 12px', border: '1px solid #E2E8F0', borderRadius: '7px',
+    fontSize: '13px', color: '#1E293B', outline: 'none', background: '#fff', boxSizing: 'border-box',
+  };
+  const labelStyle = { fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '5px', display: 'block' };
+  return (
+    <div style={{
+      position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+    }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div style={{
+        background: '#fff', borderRadius: '14px', width: '540px', maxWidth: '96vw',
+        boxShadow: '0 20px 60px rgba(0,0,0,0.18)', overflow: 'hidden',
+      }}>
+        <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div>
+            <div style={{ fontSize: '16px', fontWeight: 700, color: '#111827' }}>New Project</div>
+            <div style={{ fontSize: '12px', color: '#94A3B8', marginTop: '2px' }}>Fill in the project details below</div>
+          </div>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', padding: '4px' }}>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M4 4L14 14M14 4L4 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <form onSubmit={handleSubmit}>
+          <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '65vh', overflowY: 'auto' }}>
+            <div>
+              <label style={labelStyle}>Project Name <span style={{ color: '#EF4444' }}>*</span></label>
+              <input style={inputStyle} placeholder="e.g. Kigali Office Building" value={form.name} onChange={e => set('name', e.target.value)} autoFocus />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div>
+                <label style={labelStyle}>Project Code</label>
+                <input style={inputStyle} placeholder="e.g. KIG-2026" value={form.projectCode} onChange={e => set('projectCode', e.target.value)} />
+              </div>
+              <div>
+                <label style={labelStyle}>Client Name</label>
+                <input style={inputStyle} placeholder="e.g. Rwanda Construction Ltd" value={form.clientName} onChange={e => set('clientName', e.target.value)} />
+              </div>
+            </div>
+            <div>
+              <label style={labelStyle}>Location</label>
+              <input style={inputStyle} placeholder="e.g. Kigali, Rwanda" value={form.location} onChange={e => set('location', e.target.value)} />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div>
+                <label style={labelStyle}>Start Date</label>
+                <input type="date" style={inputStyle} value={form.startDate} onChange={e => set('startDate', e.target.value)} />
+              </div>
+              <div>
+                <label style={labelStyle}>End Date</label>
+                <input type="date" style={inputStyle} value={form.endDate} onChange={e => set('endDate', e.target.value)} />
+              </div>
+            </div>
+            <div>
+              <label style={labelStyle}>Description</label>
+              <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: '80px', fontFamily: 'inherit' }}
+                placeholder="Brief description of the project..." value={form.description} onChange={e => set('description', e.target.value)} />
+            </div>
+            {error && (
+              <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '7px', padding: '10px 14px', fontSize: '13px', color: '#DC2626' }}>
+                {error}
+              </div>
+            )}
+          </div>
+          <div style={{ padding: '16px 24px', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <button type="button" onClick={onClose} style={{
+              padding: '9px 18px', background: '#fff', border: '1px solid #E2E8F0',
+              borderRadius: '7px', fontSize: '13px', fontWeight: 600, color: '#475569', cursor: 'pointer',
+            }}>Cancel</button>
+            <button type="submit" disabled={saving} style={{
+              padding: '9px 22px', background: saving ? '#93C5FD' : '#2563EB', border: 'none',
+              borderRadius: '7px', fontSize: '13px', fontWeight: 600, color: '#fff', cursor: saving ? 'not-allowed' : 'pointer',
+            }}>
+              {saving ? 'Creating\u2026' : 'Create Project'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
 export default function ProjectsPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-
   const [projectList, setProjectList] = useState([]);
   const [loading, setLoading]         = useState(false);
   const [search, setSearch]           = useState('');
   const [view, setView]               = useState('grid');
-
+  const [showModal, setShowModal]     = useState(false);
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
   }, [user, authLoading]);
-
   useEffect(() => {
     if (user) loadProjects();
   }, [user]);
-
   const loadProjects = async () => {
     setLoading(true);
     try {
@@ -262,53 +342,67 @@ export default function ProjectsPage() {
       setLoading(false);
     }
   };
-
-  const handleSelect = (p) => {
-    router.push(`/projects/${p.id}`);
+  const handleSelect = (p) => { router.push(`/projects/${p.id}`); };
+  const handleCreated = (newProject) => {
+    setShowModal(false);
+    setProjectList(prev => [newProject, ...prev]);
+    router.push(`/projects/${newProject.id}`);
   };
-
   const filtered = projectList.filter(p =>
     !search ||
     p.name.toLowerCase().includes(search.toLowerCase()) ||
     (p.clientName || '').toLowerCase().includes(search.toLowerCase())
   );
-
   if (authLoading) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Arial,sans-serif', color: '#94A3B8' }}>
       Loading...
     </div>
   );
   if (!user) return null;
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'Arial,sans-serif' }}>
       <Topbar hideSearch />
+      {showModal && <NewProjectModal onClose={() => setShowModal(false)} onCreated={handleCreated} />}
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         <main style={{ flex: 1, background: '#F8FAFC', overflowY: 'auto' }}>
-
-          {/* Top bar */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 28px', borderBottom: '1px solid #E2E8F0', background: '#fff' }}>
-            <div style={{ position: 'relative', width: '280px' }}>
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
-                style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }}>
-                <circle cx="6" cy="6" r="4.5" stroke="#94A3B8" strokeWidth="1.4"/>
-                <path d="M9.5 9.5L12 12" stroke="#94A3B8" strokeWidth="1.4" strokeLinecap="round"/>
-              </svg>
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Filter projects"
-                style={{ width: '100%', padding: '7px 12px 7px 30px', border: '1px solid #E2E8F0', borderRadius: '6px', fontSize: '13px', outline: 'none', background: '#F8FAFC', boxSizing: 'border-box', color: '#1E293B' }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ position: 'relative', width: '280px' }}>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+                  style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }}>
+                  <circle cx="6" cy="6" r="4.5" stroke="#94A3B8" strokeWidth="1.4"/>
+                  <path d="M9.5 9.5L12 12" stroke="#94A3B8" strokeWidth="1.4" strokeLinecap="round"/>
+                </svg>
+                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Filter projects"
+                  style={{ width: '100%', padding: '7px 12px 7px 30px', border: '1px solid #E2E8F0', borderRadius: '6px', fontSize: '13px', outline: 'none', background: '#F8FAFC', boxSizing: 'border-box', color: '#1E293B' }} />
+              </div>
             </div>
-            <ViewToggle view={view} setView={setView} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <ViewToggle view={view} setView={setView} />
+              <button onClick={() => setShowModal(true)} style={{
+                display: 'flex', alignItems: 'center', gap: '6px',
+                padding: '7px 16px', background: '#2563EB', border: 'none',
+                borderRadius: '7px', fontSize: '13px', fontWeight: 600, color: '#fff', cursor: 'pointer',
+              }}>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <path d="M7 2V12M2 7H12" stroke="#fff" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+                New Project
+              </button>
+            </div>
           </div>
-
-          {/* Content */}
           <div style={{ padding: '24px 28px' }}>
             {loading ? (
               <div style={{ textAlign: 'center', padding: '60px', color: '#94A3B8' }}>Loading projects...</div>
             ) : filtered.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '60px', color: '#94A3B8' }}>
-                <div style={{ fontSize: '40px', marginBottom: '12px' }}>🏗️</div>
+                <div style={{ fontSize: '40px', marginBottom: '12px' }}>\ud83c\udfd7\ufe0f</div>
                 <div style={{ fontSize: '16px', fontWeight: 600, color: '#1E293B', marginBottom: '8px' }}>No projects yet</div>
-                <div style={{ fontSize: '13px' }}>Ask your admin to create a project for you</div>
+                <div style={{ fontSize: '13px', marginBottom: '20px' }}>Create your first project to get started</div>
+                <button onClick={() => setShowModal(true)} style={{
+                  padding: '10px 24px', background: '#2563EB', border: 'none',
+                  borderRadius: '8px', fontSize: '13px', fontWeight: 600, color: '#fff', cursor: 'pointer',
+                }}>+ New Project</button>
               </div>
             ) : view === 'org' ? (
               <OrgView projects={filtered} onSelect={handleSelect} />
@@ -321,7 +415,7 @@ export default function ProjectsPage() {
                 ))}
               </div>
             ) : (
-             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 300px))', gap: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 300px))', gap: '16px' }}>
                 {filtered.map((p, i) => (
                   <ProjectCard key={p.id} project={p} index={i} onClick={() => handleSelect(p)} />
                 ))}
