@@ -373,7 +373,7 @@ export default function ProjectsPage() {
                   <circle cx="6" cy="6" r="4.5" stroke="#94A3B8" strokeWidth="1.4"/>
                   <path d="M9.5 9.5L12 12" stroke="#94A3B8" strokeWidth="1.4" strokeLinecap="round"/>
                 </svg>
-                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Filter projects"
+                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search projects"
                   style={{ width: '100%', padding: '7px 12px 7px 30px', border: '1px solid #E2E8F0', borderRadius: '6px', fontSize: '13px', outline: 'none', background: '#F8FAFC', boxSizing: 'border-box', color: '#1E293B' }} />
               </div>
             </div>

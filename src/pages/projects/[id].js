@@ -193,6 +193,29 @@ function ProjectImageUpload({ project, onUploaded }) {
 }
 
 function OverviewTab({ project, docCount, taskList, onProjectUpdate }) {
+  const [weather, setWeather] = useState(null);
+  const [forecast, setForecast] = useState([]);
+  useEffect(function(){
+    fetch('https://api.openweathermap.org/data/2.5/weather?q='+encodeURIComponent(project.location)+',RW&appid=a6cd820a8a09aa7c33cb0376b63eb083&units=metric')
+      .then(function(r){ return r.json(); })
+      .then(function(d){ if(d && d.main) setWeather(d); })
+      .catch(function(){});
+    fetch('https://api.openweathermap.org/data/2.5/forecast?q='+encodeURIComponent(project.location)+',RW&appid=a6cd820a8a09aa7c33cb0376b63eb083&units=metric')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d || !d.list) return;
+        var days = {};
+        d.list.forEach(function(item){
+          var date = item.dt_txt.split(' ')[0];
+          var time = item.dt_txt.split(' ')[1];
+          if(!days[date] && time === '12:00:00') days[date] = item;
+        });
+        var today = new Date().toISOString().split('T')[0];
+        var arr = Object.entries(days).filter(function(e){ return e[0] !== today; }).slice(0,5).map(function(e){ return e[1]; });
+        setForecast(arr);
+      })
+      .catch(function(){});
+  },[project]);
   const completed = taskList.filter(t => t.status === 'COMPLETED').length;
   const inProgress = taskList.filter(t => t.status === 'IN_PROGRESS' || t.status === 'IN_PROGRESS').length;
   const pending = taskList.filter(t => t.status === 'PENDING').length;
@@ -255,6 +278,62 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate }) {
               <span style={{ background: '#eff6ff', color: '#1d4ed8', fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: '6px' }}>{row.value}</span>
             </div>
           ))}
+        </div>
+        {/* Weather widget */}
+        <div style={{width:'200px',borderLeft:'1px solid #f3f4f6',paddingLeft:'24px',flexShrink:0}}>
+          <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'14px'}}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="#f59e0b" strokeWidth="1.8" strokeLinecap="round"/><circle cx="12" cy="12" r="4" stroke="#f59e0b" strokeWidth="1.8"/></svg>
+            <span style={{fontSize:'13px',fontWeight:600,color:'#374151'}}>Weather</span>
+          </div>
+          {weather ? (
+            <div>
+              <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'10px'}}>
+                <img src={'https://openweathermap.org/img/wn/'+weather.weather[0].icon+'@2x.png'} alt={weather.weather[0].description} style={{width:'48px',height:'48px'}} />
+                <div>
+                  <div style={{fontSize:'24px',fontWeight:700,color:'#111827',lineHeight:1}}>{Math.round(weather.main.temp)}°C</div>
+                  <div style={{fontSize:'11px',color:'#6b7280',textTransform:'capitalize'}}>{weather.weather[0].description}</div>
+                </div>
+              </div>
+              <div style={{display:'flex',flexDirection:'column',gap:'6px'}}>
+                <div style={{display:'flex',justifyContent:'space-between'}}>
+                  <span style={{fontSize:'12px',color:'#6b7280'}}>Humidity</span>
+                  <span style={{fontSize:'12px',fontWeight:600,color:'#374151'}}>{weather.main.humidity}%</span>
+                </div>
+                <div style={{display:'flex',justifyContent:'space-between'}}>
+                  <span style={{fontSize:'12px',color:'#6b7280'}}>Wind</span>
+                  <span style={{fontSize:'12px',fontWeight:600,color:'#374151'}}>{Math.round(weather.wind.speed*3.6)} km/h</span>
+                </div>
+                <div style={{display:'flex',justifyContent:'space-between'}}>
+                  <span style={{fontSize:'12px',color:'#6b7280'}}>Feels like</span>
+                  <span style={{fontSize:'12px',fontWeight:600,color:'#374151'}}>{Math.round(weather.main.feels_like)}°C</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div style={{fontSize:'12px',color:'#9ca3af'}}>Loading...</div>
+          )}
+          {forecast.length > 0 && (
+            <div style={{marginTop:'14px',borderTop:'1px solid #f3f4f6',paddingTop:'12px'}}>
+              <div style={{fontSize:'11px',fontWeight:600,color:'#6b7280',marginBottom:'8px'}}>5-DAY FORECAST</div>
+              {forecast.map(function(item,i){
+                const date = new Date(item.dt*1000);
+                const day = date.toLocaleDateString('en',{weekday:'short'});
+                const icon = item.weather[0].icon;
+                const desc = item.weather[0].main;
+                const temp = Math.round(item.main.temp);
+                const rain = item.pop ? Math.round(item.pop*100) : 0;
+                return (
+                  <div key={i} style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'6px'}}>
+                    <span style={{fontSize:'11px',color:'#6b7280',width:'28px'}}>{day}</span>
+                    <img src={'https://openweathermap.org/img/wn/'+icon+'.png'} alt={desc} style={{width:'24px',height:'24px'}} />
+                    <span style={{fontSize:'11px',color:'#374151',flex:1,marginLeft:'2px'}}>{desc}</span>
+                    {rain > 20 && <span style={{fontSize:'10px',color:'#3b82f6',marginRight:'4px'}}>💧{rain}%</span>}
+                    <span style={{fontSize:'12px',fontWeight:700,color:'#111827'}}>{temp}°</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -378,6 +457,8 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
   const [showUploadDoc, setShowUploadDoc] = useState(false);
   const [search, setSearch] = useState('');
   const [expandedFolders, setExpandedFolders] = useState({});
+  const [openMenu, setOpenMenu] = useState(null);
+  const [viewMode, setViewMode] = useState('list');
 
   const rootFolders = folders.filter(function(f){ return !f.parentId; });
   const getChildren = function(folderId){ return folders.filter(function(f){ return f.parentId === folderId; }); };
@@ -430,10 +511,23 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
           <span style={{fontSize:'15px',flexShrink:0}}>📁</span>
           <span style={{fontSize:'12px',fontWeight:isSelected?600:400,flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{folder.name}</span>
           {folder.code && <span style={{fontSize:'10px',color:'#9ca3af',flexShrink:0,marginRight:'2px'}}>{folder.code}</span>}
-          <button onClick={function(e){ e.stopPropagation(); setParentForNew(folder.id); setShowNewFolder(true); }}
-            style={{background:'none',border:'none',cursor:'pointer',padding:'1px 4px',color:'#6b7280',fontSize:'14px'}} title="Add subfolder">+</button>
-          <button onClick={function(e){ e.stopPropagation(); deleteFolder(folder.id); }}
-            style={{background:'none',border:'none',cursor:'pointer',padding:'1px 4px',color:'#ef4444',fontSize:'14px'}} title="Delete">×</button>
+          <div style={{position:'relative',flexShrink:0}} onClick={function(e){ e.stopPropagation(); }}>
+            <button
+              onClick={function(e){ e.stopPropagation(); setOpenMenu(openMenu===folder.id?null:folder.id); }}
+              style={{background:'none',border:'none',cursor:'pointer',padding:'1px 4px',color:'#9ca3af',fontSize:'14px',lineHeight:1,borderRadius:'3px'}}>⋯</button>
+            {openMenu===folder.id&&(
+              <div style={{position:'absolute',right:0,top:'100%',background:'#fff',border:'1px solid #e5e7eb',borderRadius:'6px',boxShadow:'0 4px 12px rgba(0,0,0,0.1)',zIndex:100,minWidth:'130px',padding:'4px 0'}}>
+                <button onClick={function(e){ e.stopPropagation(); setParentForNew(folder.id); setShowNewFolder(true); setOpenMenu(null); }}
+                  style={{display:'flex',alignItems:'center',gap:'8px',width:'100%',padding:'7px 12px',border:'none',background:'none',cursor:'pointer',fontSize:'12px',color:'#374151',textAlign:'left'}}>
+                  <span style={{color:'#6b7280'}}>+</span> Add subfolder
+                </button>
+                <button onClick={function(e){ e.stopPropagation(); deleteFolder(folder.id); setOpenMenu(null); }}
+                  style={{display:'flex',alignItems:'center',gap:'8px',width:'100%',padding:'7px 12px',border:'none',background:'none',cursor:'pointer',fontSize:'12px',color:'#dc2626',textAlign:'left'}}>
+                  <span>×</span> Delete folder
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         {isExpanded && children.map(function(child){ return <FolderNode key={child.id} folder={child} depth={d+1}/>; })}
       </div>
@@ -454,30 +548,14 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
           <button onClick={function(){ setParentForNew(null); setShowNewFolder(true); }}
             style={{background:'#eff6ff',border:'none',borderRadius:'5px',padding:'3px 8px',fontSize:'11px',color:'#2563eb',cursor:'pointer',fontWeight:600}}>+ New</button>
         </div>
-        <div style={{padding:'6px 8px',cursor:'pointer',margin:'4px',borderRadius:'6px',background:!selectedFolder?'#eff6ff':'transparent',color:!selectedFolder?'#1d4ed8':'#374151',fontSize:'12px',fontWeight:!selectedFolder?600:400,display:'flex',alignItems:'center',gap:'6px'}}
-          onClick={function(){ setSelectedFolder(null); }}>
-          <span>📄</span> All Documents
-        </div>
+        
         <div style={{flex:1,overflowY:'auto'}}>
           {rootFolders.map(function(f){ return <FolderNode key={f.id} folder={f}/>; })}
           {rootFolders.length === 0 && (
             <div style={{padding:'20px 12px',textAlign:'center',fontSize:'11px',color:'#9ca3af'}}>No folders yet.<br/>Click &quot;+ New&quot; to create one.</div>
           )}
         </div>
-        {showNewFolder && (
-          <div style={{padding:'10px',borderTop:'1px solid #f3f4f6',background:'#f9fafb',flexShrink:0}}>
-            <div style={{fontSize:'11px',fontWeight:600,color:'#374151',marginBottom:'6px'}}>{parentForNew ? 'New Subfolder' : 'New Folder'}</div>
-            <input autoFocus value={newFolderName} onChange={function(e){ setNewFolderName(e.target.value); }} placeholder="Folder name *"
-              style={{width:'100%',border:'1px solid #d1d5db',borderRadius:'6px',padding:'6px 8px',fontSize:'12px',outline:'none',boxSizing:'border-box',marginBottom:'4px'}}
-              onKeyDown={function(e){ if(e.key==='Enter') createFolder(parentForNew); if(e.key==='Escape'){ setShowNewFolder(false); setNewFolderName(''); setNewFolderCode(''); } }} />
-            <input value={newFolderCode} onChange={function(e){ setNewFolderCode(e.target.value); }} placeholder="Code (e.g. ARCH)"
-              style={{width:'100%',border:'1px solid #d1d5db',borderRadius:'6px',padding:'6px 8px',fontSize:'12px',outline:'none',boxSizing:'border-box',marginBottom:'6px'}} />
-            <div style={{display:'flex',gap:'4px'}}>
-              <button onClick={function(){ createFolder(parentForNew); }} style={{flex:1,padding:'5px',border:'none',borderRadius:'5px',background:'#2563eb',color:'#fff',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>Create</button>
-              <button onClick={function(){ setShowNewFolder(false); setNewFolderName(''); setNewFolderCode(''); }} style={{flex:1,padding:'5px',border:'1px solid #e5e7eb',borderRadius:'5px',background:'#fff',fontSize:'11px',cursor:'pointer'}}>Cancel</button>
-            </div>
-          </div>
-        )}
+        
       </div>
       <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
         <div style={{padding:'12px 16px',borderBottom:'1px solid #e5e7eb',display:'flex',alignItems:'center',gap:'10px',background:'#fff',flexShrink:0}}>
@@ -485,6 +563,12 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
           <span style={{fontSize:'11px',color:'#9ca3af'}}>({folderDocs.length})</span>
           <input value={search} onChange={function(e){ setSearch(e.target.value); }} placeholder="Search..."
             style={{marginLeft:'auto',border:'1px solid #e5e7eb',borderRadius:'6px',padding:'5px 10px',fontSize:'12px',outline:'none',width:'160px'}} />
+          <div style={{display:'flex',gap:'4px',border:'1px solid #e5e7eb',borderRadius:'6px',overflow:'hidden'}}>
+            <button onClick={function(){ setViewMode('list'); }} title='List view'
+              style={{padding:'5px 10px',border:'none',background:viewMode==='list'?'#2563eb':'#fff',color:viewMode==='list'?'#fff':'#6b7280',cursor:'pointer',fontSize:'13px'}}>&#9776;</button>
+            <button onClick={function(){ setViewMode('grid'); }} title='Grid view'
+              style={{padding:'5px 10px',border:'none',background:viewMode==='grid'?'#2563eb':'#fff',color:viewMode==='grid'?'#fff':'#6b7280',cursor:'pointer',fontSize:'13px'}}>&#9638;</button>
+          </div>
           <button onClick={function(){ setShowUploadDoc(true); }}
             style={{padding:'6px 14px',border:'none',borderRadius:'6px',background:'#2563eb',color:'#fff',fontSize:'12px',fontWeight:600,cursor:'pointer',flexShrink:0}}>+ Upload</button>
         </div>
@@ -494,6 +578,26 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
             onUploaded={function(doc){ setDocList(function(prev){ return [doc,...prev]; }); setShowUploadDoc(false); }} />
         )}
         <div style={{flex:1,overflowY:'auto'}}>
+          {viewMode==='grid' ? (
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))',gap:'12px',padding:'16px'}}>
+              {folderDocs.map(function(doc){
+                const ext = getExt(doc.fileName);
+                return (
+                  <div key={doc.id} style={{background:'#fff',border:'1px solid #e5e7eb',borderRadius:'10px',padding:'14px',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:'8px',textAlign:'center'}}
+                    onMouseEnter={function(e){ e.currentTarget.style.borderColor='#2563eb'; e.currentTarget.style.boxShadow='0 2px 8px rgba(37,99,235,0.1)'; }}
+                    onMouseLeave={function(e){ e.currentTarget.style.borderColor='#e5e7eb'; e.currentTarget.style.boxShadow='none'; }}>
+                    <div style={{width:'48px',height:'48px',background:extBg[ext]||'#f1f5f9',borderRadius:'8px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'12px',fontWeight:700,color:extColor[ext]||'#374151'}}>{ext||'FILE'}</div>
+                    <div style={{fontSize:'11px',fontWeight:500,color:'#111827',wordBreak:'break-word',lineHeight:1.3}}>{doc.title||doc.fileName}</div>
+                    <div style={{display:'flex',gap:'4px',marginTop:'auto'}}>
+                      {doc.fileUrl&&<button onClick={function(){ window.open(doc.fileUrl,'_blank'); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#eff6ff',color:'#2563eb',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>View</button>}
+                      <button onClick={function(){ if(!confirm('Delete?')) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#fee2e2',color:'#dc2626',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>Del</button>
+                    </div>
+                  </div>
+                );
+              })}
+              {folderDocs.length===0&&<div style={{gridColumn:'1/-1',padding:'48px',textAlign:'center',color:'#9ca3af',fontSize:'13px'}}>No documents in this folder — click Upload to add one</div>}
+            </div>
+          ) : (
           <table style={{width:'100%',borderCollapse:'collapse'}}>
             <thead><tr style={{background:'#f9fafb',borderBottom:'1px solid #e5e7eb'}}>
               {['Name','Type','Status','Version','Date',''].map(function(h){ return (
@@ -537,6 +641,7 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
               )}
             </tbody>
           </table>
+          )}
         </div>
       </div>
     </div>
@@ -570,8 +675,8 @@ function UploadDocumentModal({ projectId, folderId, onClose, onUploaded }) {
         headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
         body: JSON.stringify({
           title: form.title || file.name,
-          documentType: form.documentType,
-          discipline: form.discipline,
+          documentType: form.documentType==='Other'?(form.customDocType||'Other'):form.documentType,
+          discipline: form.discipline === 'Other' ? (form.customDiscipline || 'Other') : form.discipline,
           description: form.description,
           projectId,
           fileUrl: uploadData.url,
@@ -624,13 +729,17 @@ function UploadDocumentModal({ projectId, folderId, onClose, onUploaded }) {
             <div><label style={lbl}>Type</label>
               <select style={inp} value={form.documentType} onChange={e=>setForm(f=>({...f,documentType:e.target.value}))}>
                 <option value="">— Select type —</option>
-                {['Plan','Drawing','Blueprint','Report','Contract','Specification','Photo','Other'].map(t=><option key={t} value={t}>{t}</option>)}
-              </select></div>
+                {['Plan','Drawing','Blueprint','Report','Contract','Specification','Photo','Permit','Invoice','Meeting Minutes','Other'].map(t=><option key={t} value={t}>{t}</option>)}
+              </select>
+              {form.documentType==='Other'&&<input value={form.customDocType||''} onChange={e=>setForm(f=>({...f,customDocType:e.target.value}))} placeholder="Enter document type..." style={{...inp,marginTop:'6px'}}/>}
+              </div>
             <div><label style={lbl}>Discipline</label>
               <select style={inp} value={form.discipline} onChange={e=>setForm(f=>({...f,discipline:e.target.value}))}>
                 <option value="">— Select —</option>
-                {['Architecture','Structure','MEP','Electrical','Plumbing','Landscape','Other'].map(d=><option key={d} value={d}>{d}</option>)}
-              </select></div>
+                {['Architecture','Structure','MEP','Electrical','Plumbing','Landscape','Civil','Interior','Facade','Other'].map(d=><option key={d} value={d}>{d}</option>)}
+              </select>
+              {form.discipline==='Other'&&<input value={form.customDiscipline||''} onChange={e=>setForm(f=>({...f,customDiscipline:e.target.value}))} placeholder="Enter your discipline..." style={{...inp,marginTop:'6px'}}/>}
+              </div>
           </div>
 
           <div><label style={lbl}>Description</label>
