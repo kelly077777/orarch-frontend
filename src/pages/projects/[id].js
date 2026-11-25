@@ -1,4 +1,15 @@
 import { useEffect, useState, useRef } from 'react';
+
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(function(){
+    function check(){ setIsMobile(window.innerWidth < 768); }
+    check();
+    window.addEventListener('resize', check);
+    return function(){ window.removeEventListener('resize', check); };
+  },[]);
+  return isMobile;
+}
 import { useRouter } from 'next/router';
 import { useAuth } from '../../hooks/useAuth';
 import { projects, documents, approvals, notifications, folders as foldersApi, documentTypes as docTypesApi } from '../../lib/api';
@@ -120,6 +131,8 @@ function DonutChart({ data, total }) {
 
 function ProjectImageUpload({ project, onUploaded }) {
   const [uploading, setUploading] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [lightbox, setLightbox] = useState(false);
   const fileRef = useRef(null);
 
   const handleFile = async (e) => {
@@ -136,7 +149,6 @@ function ProjectImageUpload({ project, onUploaded }) {
       });
       const data = await res.json();
       if (data.url) {
-        // Save imageUrl to project
         await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/${project.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -144,55 +156,69 @@ function ProjectImageUpload({ project, onUploaded }) {
         });
         onUploaded(data.url);
       }
-    } catch (err) {
-      console.error('Upload failed', err);
-    } finally {
-      setUploading(false);
-    }
+    } catch (err) { console.error('Upload failed', err); }
+    finally { setUploading(false); }
+  };
+
+  const handleDelete = async (e) => {
+    e.stopPropagation();
+    if (!confirm('Remove project photo?')) return;
+    const token = localStorage.getItem('orarch_token');
+    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/${project.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ imageUrl: null }),
+    });
+    onUploaded(null);
   };
 
   return (
-    <div onClick={() => fileRef.current?.click()}
-      style={{
-        width: '120px', height: '90px', borderRadius: '8px', flexShrink: 0,
-        overflow: 'hidden', cursor: 'pointer', position: 'relative',
+    <div style={{ position: 'relative', width: '100px', height: '100px', flexShrink: 0 }}
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFile} />
+      <div style={{
+        width: '100px', height: '100px', borderRadius: '12px', overflow: 'hidden',
         background: project?.imageUrl ? 'transparent' : '#dbeafe',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        border: '2px dashed #93c5fd',
-      }}>
-      <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFile} />
-      {project?.imageUrl ? (
-        <img src={project.imageUrl} alt="project" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-      ) : uploading ? (
-        <span style={{ fontSize: '11px', color: '#3b82f6' }}>Uploading...</span>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-          <svg width="28" height="28" viewBox="0 0 48 48" fill="none">
-            <rect x="4" y="20" width="40" height="24" rx="2" fill="#93c5fd"/>
-            <rect x="12" y="10" width="24" height="34" rx="2" fill="#bfdbfe"/>
-            <rect x="18" y="28" width="12" height="16" rx="1" fill="#3b82f6"/>
-            <rect x="8" y="24" width="8" height="6" rx="0.5" fill="#2563eb"/>
-            <rect x="32" y="24" width="8" height="6" rx="0.5" fill="#2563eb"/>
-          </svg>
-          <span style={{ fontSize: '10px', color: '#3b82f6', fontWeight: 600 }}>Add photo</span>
+        border: project?.imageUrl ? '3px solid #e5e7eb' : '2px dashed #93c5fd',
+        cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.10)',
+      }} onClick={() => project?.imageUrl ? setLightbox(true) : fileRef.current?.click()}>
+        {project?.imageUrl ? (
+          <img src={project.imageUrl} alt="project" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        ) : uploading ? (
+          <span style={{ fontSize: '11px', color: '#3b82f6' }}>Uploading...</span>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" fill="#bfdbfe"/><path d="M3 15l5-5 4 4 3-3 6 6" stroke="#3b82f6" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><circle cx="8" cy="8" r="1.5" fill="#3b82f6"/></svg>
+            <span style={{ fontSize: '10px', color: '#3b82f6', fontWeight: 600 }}>Add photo</span>
+          </div>
+        )}
+      </div>
+      {project?.imageUrl && hover && (
+        <div style={{ position: 'absolute', bottom: '4px', left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: '6px' }}>
+          <button onClick={() => fileRef.current?.click()} title="Change photo"
+            style={{ width: '28px', height: '28px', borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,0.95)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 4px rgba(0,0,0,0.2)' }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3z" stroke="#374151" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>
+          <button onClick={handleDelete} title="Remove photo"
+            style={{ width: '28px', height: '28px', borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,0.95)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 4px rgba(0,0,0,0.2)' }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>
         </div>
       )}
-      {project?.imageUrl && (
-        <div style={{
-          position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          opacity: 0, transition: 'opacity 0.2s',
-        }}
-        onMouseEnter={e => e.currentTarget.style.opacity = 1}
-        onMouseLeave={e => e.currentTarget.style.opacity = 0}>
-          <span style={{ color: '#fff', fontSize: '11px', fontWeight: 600 }}>Change</span>
+      {lightbox && (
+        <div onClick={() => setLightbox(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.85)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center'}}>
+          <div style={{position:'relative',maxWidth:'90vw',maxHeight:'90vh'}}>
+            <img src={project.imageUrl} alt="project" style={{maxWidth:'90vw',maxHeight:'90vh',borderRadius:'12px',boxShadow:'0 20px 60px rgba(0,0,0,0.5)',objectFit:'contain'}} />
+            <button onClick={() => setLightbox(false)} style={{position:'absolute',top:'-14px',right:'-14px',width:'32px',height:'32px',borderRadius:'50%',border:'none',background:'#fff',cursor:'pointer',fontSize:'16px',display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 2px 8px rgba(0,0,0,0.3)'}}>✕</button>
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-function OverviewTab({ project, docCount, taskList, onProjectUpdate }) {
+function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile }) {
   const [weather, setWeather] = useState(null);
   const [forecast, setForecast] = useState([]);
   useEffect(function(){
@@ -231,17 +257,25 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate }) {
   ];
 
   const statTiles = [
-    { count: docCount, label: 'Documents', color: '#dbeafe', iconColor: '#3b82f6', icon: '📄' },
-    { count: 0, label: 'Open observations', color: '#fef3c7', iconColor: '#f59e0b', icon: '⚠️' },
-    { count: inProgress, label: 'Tasks in progress', color: '#dbeafe', iconColor: '#3b82f6', icon: '☑️' },
-    { count: 0, label: 'Upcoming events (7 days)', color: '#ede9fe', iconColor: '#8b5cf6', icon: '📅' },
+    { label: 'Documents', count: docCount, accent: '#2563eb',
+      icon: (<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke="#2563eb" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke="#2563eb" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>)
+    },
+    { label: 'Observations', count: 0, accent: '#d97706',
+      icon: (<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#d97706" strokeWidth="1.8"/><path d="M12 8v4M12 16h.01" stroke="#d97706" strokeWidth="2" strokeLinecap="round"/></svg>)
+    },
+    { label: 'Tasks in progress', count: taskList.filter(t=>t.status==='IN_PROGRESS').length, accent: '#059669',
+      icon: (<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="#059669" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="#059669" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>)
+    },
+    { label: 'Upcoming events', count: 0, accent: '#7c3aed',
+      icon: (<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="2" stroke="#7c3aed" strokeWidth="1.8"/><path d="M16 2v4M8 2v4M3 10h18" stroke="#7c3aed" strokeWidth="1.8" strokeLinecap="round"/></svg>)
+    },
   ];
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px', background: '#f9fafb' }}>
 
       {/* Project header card */}
-      <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e5e7eb', padding: '20px 24px', marginBottom: '20px', display: 'flex', gap: '24px' }}>
+      <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e5e7eb', padding: '20px 24px', marginBottom: '20px', display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
         {/* Left: project info */}
         <div style={{ flex: 1, display: 'flex', gap: '20px' }}>
           <ProjectImageUpload project={project} onUploaded={(url) => onProjectUpdate && onProjectUpdate(url)} />
@@ -264,7 +298,7 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate }) {
           </div>
         </div>
         {/* Right: dates */}
-        <div style={{ width: '260px', borderLeft: '1px solid #f3f4f6', paddingLeft: '24px', flexShrink: 0 }}>
+        <div style={{ width: isMobile ? '100%' : '260px', borderLeft: isMobile ? 'none' : '1px solid #f3f4f6', borderTop: isMobile ? '1px solid #f3f4f6' : 'none', paddingLeft: isMobile ? '0' : '24px', paddingTop: isMobile ? '16px' : '0', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="12" rx="1.5" stroke="#6b7280" strokeWidth="1.4"/><path d="M5 1v3M11 1v3M1 7h14" stroke="#6b7280" strokeWidth="1.4" strokeLinecap="round"/></svg>
             <span style={{ fontSize: '13px', fontWeight: 600, color: '#374151' }}>Project dates</span>
@@ -280,7 +314,7 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate }) {
           ))}
         </div>
         {/* Weather widget */}
-        <div style={{width:'200px',borderLeft:'1px solid #f3f4f6',paddingLeft:'24px',flexShrink:0}}>
+        <div style={{width: isMobile ? '100%' : '200px', borderLeft: isMobile ? 'none' : '1px solid #f3f4f6', borderTop: isMobile ? '1px solid #f3f4f6' : 'none', paddingLeft: isMobile ? '0' : '24px', paddingTop: isMobile ? '16px' : '0', flexShrink:0}}>
           <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'14px'}}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="#f59e0b" strokeWidth="1.8" strokeLinecap="round"/><circle cx="12" cy="12" r="4" stroke="#f59e0b" strokeWidth="1.8"/></svg>
             <span style={{fontSize:'13px',fontWeight:600,color:'#374151'}}>Weather</span>
@@ -338,19 +372,19 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate }) {
       </div>
 
       {/* Stat tiles */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px', marginBottom: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(5, 1fr)', gap: '14px', marginBottom: '20px' }}>
         {statTiles.map((tile, i) => (
-          <div key={i} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '16px 18px', display: 'flex', alignItems: 'center', gap: '14px', cursor: 'pointer' }}
-            onMouseEnter={e => e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)'}
+          <div key={i} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '18px 20px', cursor: 'pointer', transition: 'box-shadow 0.15s' }}
+            onMouseEnter={e => e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)'}
             onMouseLeave={e => e.currentTarget.style.boxShadow = 'none'}>
-            <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: tile.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', flexShrink: 0 }}>
-              {tile.icon}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+              <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: tile.accent+'18', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {tile.icon}
+              </div>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 3l4 4-4 4" stroke="#d1d5db" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
             </div>
-            <div>
-              <div style={{ fontSize: '22px', fontWeight: 700, color: '#111827', lineHeight: 1.1 }}>{tile.count}</div>
-              <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '2px' }}>{tile.label}</div>
-            </div>
-            <svg style={{ marginLeft: 'auto', flexShrink: 0 }} width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 3l4 4-4 4" stroke="#d1d5db" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <div style={{ fontSize: '28px', fontWeight: 700, color: '#111827', lineHeight: 1, marginBottom: '4px' }}>{tile.count}</div>
+            <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 500 }}>{tile.label}</div>
           </div>
         ))}
         {/* Progress tile */}
@@ -1056,6 +1090,8 @@ function TasksTab({ projectId, taskList, setTaskList }) {
 }
 
 export default function ProjectDetailPage() {
+  const isMobile = useIsMobile();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const router = useRouter();
   const { id } = router.query;
   const { user, loading: authLoading } = useAuth();
@@ -1139,8 +1175,12 @@ export default function ProjectDetailPage() {
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
       {showUpload && <UploadDocumentModal projectId={id} onClose={()=>setShowUpload(false)} onUploaded={(doc)=>{ setDocList(prev=>[doc,...prev]); setShowUpload(false); }} />}
 
+        {/* Mobile sidebar overlay */}
+        {isMobile && sidebarOpen && (
+          <div onClick={() => setSidebarOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:40}} />
+        )}
         {/* Dark Sidebar */}
-        <aside style={{ width: '220px', background: '#1e2433', display: 'flex', flexDirection: 'column', flexShrink: 0, overflowY: 'auto' }}>
+        <aside style={{ width: isMobile ? (sidebarOpen ? '220px' : '0') : '220px', background: '#1e2433', display: 'flex', flexDirection: 'column', flexShrink: 0, overflowY: 'auto', transition:'width 0.25s', overflow:'hidden', position: isMobile ? 'fixed' : 'relative', top: isMobile ? 0 : 'auto', left: isMobile ? 0 : 'auto', height: isMobile ? '100vh' : 'auto', zIndex: isMobile ? 50 : 'auto' }}>
           {/* Project label */}
           <div style={{ padding: '16px 16px 8px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
             <div style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '4px' }}>Project</div>
@@ -1169,12 +1209,16 @@ export default function ProjectDetailPage() {
         <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {/* Breadcrumb + header */}
           <div style={{ padding: '16px 28px 0', background: '#f9fafb', flexShrink: 0 }}>
-            <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '6px' }}>
-              <span style={{ cursor: 'pointer', color: '#6b7280' }} onClick={() => router.push('/projects')}>Projects</span>
-              <span style={{ margin: '0 6px' }}>/</span>
-              <span style={{ cursor: 'pointer', color: '#6b7280' }}>{project.name}</span>
-              <span style={{ margin: '0 6px' }}>/</span>
-              <span style={{ color: '#111827', fontWeight: 600, textTransform: 'capitalize' }}>{activeSection === 'compterendu' ? 'Compte rendu' : activeSection.charAt(0).toUpperCase() + activeSection.slice(1)}</span>
+            <div style={{marginBottom:'6px',display:'flex',alignItems:'center',gap:'10px'}}>
+              {isMobile && (
+                <button onClick={() => setSidebarOpen(true)} style={{background:'none',border:'none',cursor:'pointer',padding:'4px',display:'flex',alignItems:'center'}}>
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14" stroke="#374151" strokeWidth="1.8" strokeLinecap="round"/></svg>
+                </button>
+              )}
+              <button onClick={() => router.push('/projects')} style={{display:'flex',alignItems:'center',gap:'6px',background:'none',border:'none',cursor:'pointer',color:'#6b7280',fontSize:'13px',padding:'4px 0'}}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                Back to Projects
+              </button>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '14px' }}>
               <h1 style={{ fontSize: '20px', fontWeight: 700, color: '#111827', margin: 0, textTransform: 'capitalize' }}>
@@ -1196,7 +1240,7 @@ export default function ProjectDetailPage() {
 
           {/* Section content */}
           {activeSection === 'overview' && (
-            <OverviewTab project={project} docCount={docList.length} taskList={taskList} onProjectUpdate={(url) => setProject(p => ({...p, imageUrl: url}))} />
+            <OverviewTab project={project} docCount={docList.length} taskList={taskList} onProjectUpdate={(url) => setProject(p => ({...p, imageUrl: url}))} isMobile={isMobile} />
           )}
 
           {activeSection === 'documents' && (
