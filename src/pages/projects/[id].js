@@ -206,6 +206,7 @@ function ProjectImageUpload({ project, onUploaded }) {
           </button>
         </div>
       )}
+
       {lightbox && (
         <div onClick={() => setLightbox(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.85)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center'}}>
           <div style={{position:'relative',maxWidth:'90vw',maxHeight:'90vh'}}>
@@ -214,6 +215,7 @@ function ProjectImageUpload({ project, onUploaded }) {
           </div>
         </div>
       )}
+
     </div>
   );
 }
@@ -298,7 +300,7 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile })
           </div>
         </div>
         {/* Right: dates */}
-        <div style={{ width: isMobile ? '100%' : '260px', borderLeft: isMobile ? 'none' : '1px solid #f3f4f6', borderTop: isMobile ? '1px solid #f3f4f6' : 'none', paddingLeft: isMobile ? '0' : '24px', paddingTop: isMobile ? '16px' : '0', flexShrink: 0 }}>
+        <div style={{ width: isMobile ? '100%' : '220px', borderLeft: isMobile ? 'none' : '1px solid #f3f4f6', borderTop: isMobile ? '1px solid #f3f4f6' : 'none', paddingLeft: isMobile ? '0' : '24px', paddingTop: isMobile ? '16px' : '0', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="12" rx="1.5" stroke="#6b7280" strokeWidth="1.4"/><path d="M5 1v3M11 1v3M1 7h14" stroke="#6b7280" strokeWidth="1.4" strokeLinecap="round"/></svg>
             <span style={{ fontSize: '13px', fontWeight: 600, color: '#374151' }}>Project dates</span>
@@ -314,60 +316,64 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile })
           ))}
         </div>
         {/* Weather widget */}
-        <div style={{width: isMobile ? '100%' : '200px', borderLeft: isMobile ? 'none' : '1px solid #f3f4f6', borderTop: isMobile ? '1px solid #f3f4f6' : 'none', paddingLeft: isMobile ? '0' : '24px', paddingTop: isMobile ? '16px' : '0', flexShrink:0}}>
+        <div style={{width: isMobile ? '100%' : '320px', borderLeft: isMobile ? 'none' : '1px solid #f3f4f6', borderTop: isMobile ? '1px solid #f3f4f6' : 'none', paddingLeft: isMobile ? '0' : '24px', paddingTop: isMobile ? '16px' : '0', flexShrink:0}}>
           <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'14px'}}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="#f59e0b" strokeWidth="1.8" strokeLinecap="round"/><circle cx="12" cy="12" r="4" stroke="#f59e0b" strokeWidth="1.8"/></svg>
             <span style={{fontSize:'13px',fontWeight:600,color:'#374151'}}>Weather</span>
           </div>
-          {weather ? (
-            <div>
-              <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'10px'}}>
-                <img src={'https://openweathermap.org/img/wn/'+weather.weather[0].icon+'@2x.png'} alt={weather.weather[0].description} style={{width:'48px',height:'48px'}} />
-                <div>
-                  <div style={{fontSize:'24px',fontWeight:700,color:'#111827',lineHeight:1}}>{Math.round(weather.main.temp)}°C</div>
-                  <div style={{fontSize:'11px',color:'#6b7280',textTransform:'capitalize'}}>{weather.weather[0].description}</div>
+          <div style={{display:'flex',gap:'14px'}}>
+            {weather ? (
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'6px',flex:1}}>
+                <div style={{background:'#f8fafc',borderRadius:7,padding:'6px 8px'}}>
+                  <div style={{fontSize:'10px',color:'#6b7280',marginBottom:1}}>Humidity</div>
+                  <div style={{fontSize:'12px',fontWeight:700,color:'#374151'}}>{weather.main.humidity}%</div>
+                </div>
+                <div style={{background:'#f8fafc',borderRadius:7,padding:'6px 8px'}}>
+                  <div style={{fontSize:'10px',color:'#6b7280',marginBottom:1}}>Wind</div>
+                  <div style={{fontSize:'12px',fontWeight:700,color:'#374151'}}>{Math.round(weather.wind.speed*3.6)} km/h</div>
+                </div>
+                <div style={{background:'#f8fafc',borderRadius:7,padding:'6px 8px'}}>
+                  <div style={{fontSize:'10px',color:'#6b7280',marginBottom:1}}>Feels like</div>
+                  <div style={{fontSize:'12px',fontWeight:700,color:'#374151'}}>{Math.round(weather.main.feels_like)}°C</div>
+                </div>
+                <div style={{background:'#f8fafc',borderRadius:7,padding:'6px 8px'}}>
+                  <div style={{fontSize:'10px',color:'#6b7280',marginBottom:1}}>Pressure</div>
+                  <div style={{fontSize:'12px',fontWeight:700,color:'#374151'}}>{weather.main.pressure} hPa</div>
                 </div>
               </div>
-              <div style={{display:'flex',flexDirection:'column',gap:'6px'}}>
-                <div style={{display:'flex',justifyContent:'space-between'}}>
-                  <span style={{fontSize:'12px',color:'#6b7280'}}>Humidity</span>
-                  <span style={{fontSize:'12px',fontWeight:600,color:'#374151'}}>{weather.main.humidity}%</span>
+            ) : (
+              <div style={{fontSize:'12px',color:'#9ca3af'}}>Loading...</div>
+            )}
+            <div style={{display:'flex',flexDirection:'column',alignItems:'center',borderLeft:'1px solid #f3f4f6',paddingLeft:'14px',minWidth:'110px'}}>
+              {weather && (
+                <div style={{textAlign:'center',marginBottom:'8px'}}>
+                  <img src={'https://openweathermap.org/img/wn/'+weather.weather[0].icon+'@2x.png'} alt={weather.weather[0].description} style={{width:'44px',height:'44px'}} />
+                  <div style={{fontSize:'20px',fontWeight:700,color:'#111827',lineHeight:1}}>{Math.round(weather.main.temp)}°C</div>
+                  <div style={{fontSize:'10px',color:'#6b7280',textTransform:'capitalize'}}>{weather.weather[0].description}</div>
                 </div>
-                <div style={{display:'flex',justifyContent:'space-between'}}>
-                  <span style={{fontSize:'12px',color:'#6b7280'}}>Wind</span>
-                  <span style={{fontSize:'12px',fontWeight:600,color:'#374151'}}>{Math.round(weather.wind.speed*3.6)} km/h</span>
+              )}
+              {forecast.length > 0 && (
+                <div style={{display:'flex',flexDirection:'column',gap:'3px',width:'100%'}}>
+                  <div style={{fontSize:'10px',fontWeight:600,color:'#6b7280',marginBottom:'2px'}}>5-DAY</div>
+                  {forecast.map(function(item,i){
+                    const date = new Date(item.dt*1000);
+                    const day = date.toLocaleDateString('en',{weekday:'short'});
+                    const icon = item.weather[0].icon;
+                    const temp = Math.round(item.main.temp);
+                    const rain = item.pop ? Math.round(item.pop*100) : 0;
+                    return (
+                      <div key={i} style={{display:'flex',alignItems:'center',gap:'3px'}}>
+                        <span style={{fontSize:'10px',color:'#6b7280',width:'24px'}}>{day}</span>
+                        <img src={'https://openweathermap.org/img/wn/'+icon+'.png'} alt="" style={{width:'18px',height:'18px'}} />
+                        <span style={{fontSize:'11px',fontWeight:700,color:'#111827',flex:1}}>{temp}°</span>
+                        {rain > 20 && <span style={{fontSize:'9px',color:'#3b82f6'}}>{rain}%</span>}
+                      </div>
+                    );
+                  })}
                 </div>
-                <div style={{display:'flex',justifyContent:'space-between'}}>
-                  <span style={{fontSize:'12px',color:'#6b7280'}}>Feels like</span>
-                  <span style={{fontSize:'12px',fontWeight:600,color:'#374151'}}>{Math.round(weather.main.feels_like)}°C</span>
-                </div>
-              </div>
+              )}
             </div>
-          ) : (
-            <div style={{fontSize:'12px',color:'#9ca3af'}}>Loading...</div>
-          )}
-          {forecast.length > 0 && (
-            <div style={{marginTop:'14px',borderTop:'1px solid #f3f4f6',paddingTop:'12px'}}>
-              <div style={{fontSize:'11px',fontWeight:600,color:'#6b7280',marginBottom:'8px'}}>5-DAY FORECAST</div>
-              {forecast.map(function(item,i){
-                const date = new Date(item.dt*1000);
-                const day = date.toLocaleDateString('en',{weekday:'short'});
-                const icon = item.weather[0].icon;
-                const desc = item.weather[0].main;
-                const temp = Math.round(item.main.temp);
-                const rain = item.pop ? Math.round(item.pop*100) : 0;
-                return (
-                  <div key={i} style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'6px'}}>
-                    <span style={{fontSize:'11px',color:'#6b7280',width:'28px'}}>{day}</span>
-                    <img src={'https://openweathermap.org/img/wn/'+icon+'.png'} alt={desc} style={{width:'24px',height:'24px'}} />
-                    <span style={{fontSize:'11px',color:'#374151',flex:1,marginLeft:'2px'}}>{desc}</span>
-                    {rain > 20 && <span style={{fontSize:'10px',color:'#3b82f6',marginRight:'4px'}}>💧{rain}%</span>}
-                    <span style={{fontSize:'12px',fontWeight:700,color:'#111827'}}>{temp}°</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          </div>
         </div>
       </div>
 
@@ -1092,6 +1098,12 @@ function TasksTab({ projectId, taskList, setTaskList }) {
 export default function ProjectDetailPage() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showActions, setShowActions] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showStatusModal, setShowStatusModal] = useState(false);
+  const [editForm, setEditForm] = useState({});
+  const [newStatus, setNewStatus] = useState('');
+  const actionsRef = useRef(null);
   const router = useRouter();
   const { id } = router.query;
   const { user, loading: authLoading } = useAuth();
@@ -1168,6 +1180,59 @@ export default function ProjectDetailPage() {
     );
   }
 
+  const handleEditSave = async () => {
+    if (!project) return;
+    try {
+      const token = localStorage.getItem('orarch_token');
+      await fetch(BASE_URL + '/projects/' + project.id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ ...project, ...editForm })
+      });
+      setProject(p => ({ ...p, ...editForm }));
+      setShowEditModal(false);
+    } catch(e) { alert('Failed to save changes'); }
+  };
+
+  const handleStatusSave = async () => {
+    if (!project) return;
+    try {
+      const token = localStorage.getItem('orarch_token');
+      await fetch(BASE_URL + '/projects/' + project.id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ ...project, status: newStatus })
+      });
+      setProject(p => ({ ...p, status: newStatus }));
+      setShowStatusModal(false);
+    } catch(e) { alert('Failed to update status'); }
+  };
+
+  const handleArchive = async () => {
+    if (!project || !confirm('Archive this project?')) return;
+    try {
+      const token = localStorage.getItem('orarch_token');
+      await fetch(BASE_URL + '/projects/' + project.id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ ...project, status: 'ARCHIVED' })
+      });
+      router.push('/projects');
+    } catch(e) { alert('Failed to archive project'); }
+  };
+
+  const handleDeleteProject = async () => {
+    if (!project || !confirm('Delete this project? This cannot be undone.')) return;
+    try {
+      const token = localStorage.getItem('orarch_token');
+      await fetch(BASE_URL + '/projects/' + project.id, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      router.push('/projects');
+    } catch(e) { alert('Failed to delete project'); }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#f9fafb', overflow: 'hidden' }}>
       <Topbar projectName={project?.name} />
@@ -1226,12 +1291,22 @@ export default function ProjectDetailPage() {
               </h1>
               {activeSection === 'overview' && (
                 <div style={{ display: 'flex', gap: '10px' }}>
-                  <button style={{ padding: '8px 16px', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff', fontSize: '13px', color: '#374151', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    + Add Widget
-                  </button>
-                  <button style={{ padding: '8px 18px', border: 'none', borderRadius: '8px', background: '#2563eb', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    Actions ▾
-                  </button>
+                  
+                  <div style={{position:'relative'}} ref={actionsRef}>
+                    <button onClick={()=>setShowActions(a=>!a)} style={{padding:'8px 18px',border:'none',borderRadius:'8px',background:'#2563eb',color:'#fff',fontSize:'13px',fontWeight:600,cursor:'pointer',display:'flex',alignItems:'center',gap:'6px'}}>
+                      Actions
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    {showActions && (
+                      <div style={{position:'absolute',right:0,top:'calc(100% + 6px)',background:'#fff',border:'1px solid #e2e8f0',borderRadius:10,boxShadow:'0 8px 24px rgba(0,0,0,0.12)',minWidth:200,zIndex:200,overflow:'hidden'}}>
+                        <button onClick={()=>{setShowActions(false);setEditForm({});setShowEditModal(true);}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#1e293b',textAlign:'left'}}>Edit project</button>
+                        <button onClick={()=>{setShowActions(false);setNewStatus(project.status||'ACTIVE');setShowStatusModal(true);}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#1e293b',textAlign:'left'}}>Change status</button>
+                        <div style={{height:1,background:'#f1f5f9'}}/>
+                        <button onClick={()=>{setShowActions(false);handleArchive();}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#d97706',textAlign:'left'}}>Archive project</button>
+                        <button onClick={()=>{setShowActions(false);handleDeleteProject();}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#dc2626',textAlign:'left'}}>Delete project</button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
               
@@ -1309,6 +1384,52 @@ export default function ProjectDetailPage() {
           )}
         </main>
       </div>
+      {/* Edit Project Modal */}
+      {showEditModal && (
+        <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',zIndex:1000,display:'flex',alignItems:'center',justifyContent:'center'}} onClick={()=>setShowEditModal(false)}>
+          <div style={{background:'#fff',borderRadius:16,padding:32,width:480,maxWidth:'90vw',boxShadow:'0 20px 60px rgba(0,0,0,0.2)'}} onClick={e=>e.stopPropagation()}>
+            <h2 style={{margin:'0 0 20px',fontSize:20,fontWeight:700,color:'#1e293b'}}>Edit Project</h2>
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <div>
+                <label style={{fontSize:13,fontWeight:600,color:'#64748b',display:'block',marginBottom:4}}>Project Name</label>
+                <input defaultValue={project.name||''} onChange={e=>setEditForm(f=>({...f,name:e.target.value}))} style={{width:'100%',padding:'10px 12px',border:'1.5px solid #e2e8f0',borderRadius:8,fontSize:14,outline:'none',boxSizing:'border-box'}} />
+              </div>
+              <div>
+                <label style={{fontSize:13,fontWeight:600,color:'#64748b',display:'block',marginBottom:4}}>Location</label>
+                <input defaultValue={project.location||''} onChange={e=>setEditForm(f=>({...f,location:e.target.value}))} style={{width:'100%',padding:'10px 12px',border:'1.5px solid #e2e8f0',borderRadius:8,fontSize:14,outline:'none',boxSizing:'border-box'}} />
+              </div>
+              <div>
+                <label style={{fontSize:13,fontWeight:600,color:'#64748b',display:'block',marginBottom:4}}>Description</label>
+                <textarea defaultValue={project.description||''} onChange={e=>setEditForm(f=>({...f,description:e.target.value}))} rows={3} style={{width:'100%',padding:'10px 12px',border:'1.5px solid #e2e8f0',borderRadius:8,fontSize:14,outline:'none',resize:'vertical',boxSizing:'border-box'}} />
+              </div>
+            </div>
+            <div style={{display:'flex',gap:10,marginTop:24,justifyContent:'flex-end'}}>
+              <button onClick={()=>setShowEditModal(false)} style={{padding:'10px 20px',border:'1.5px solid #e2e8f0',borderRadius:8,background:'#fff',color:'#64748b',fontWeight:600,cursor:'pointer',fontSize:14}}>Cancel</button>
+              <button onClick={handleEditSave} style={{padding:'10px 20px',border:'none',borderRadius:8,background:'#2563eb',color:'#fff',fontWeight:600,cursor:'pointer',fontSize:14}}>Save Changes</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change Status Modal */}
+      {showStatusModal && (
+        <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',zIndex:1000,display:'flex',alignItems:'center',justifyContent:'center'}} onClick={()=>setShowStatusModal(false)}>
+          <div style={{background:'#fff',borderRadius:16,padding:32,width:400,maxWidth:'90vw',boxShadow:'0 20px 60px rgba(0,0,0,0.2)'}} onClick={e=>e.stopPropagation()}>
+            <h2 style={{margin:'0 0 20px',fontSize:20,fontWeight:700,color:'#1e293b'}}>Change Status</h2>
+            <div style={{display:'flex',flexDirection:'column',gap:10}}>
+              {['ACTIVE','ON_HOLD','COMPLETED','CANCELLED'].map(s=>(
+                <button key={s} onClick={()=>setNewStatus(s)} style={{padding:'12px 16px',border:'2px solid',borderColor:newStatus===s?'#2563eb':'#e2e8f0',borderRadius:10,background:newStatus===s?'#eff6ff':'#fff',color:newStatus===s?'#2563eb':'#1e293b',fontWeight:600,cursor:'pointer',fontSize:14,textAlign:'left'}}>
+                  {s.replace('_',' ')}
+                </button>
+              ))}
+            </div>
+            <div style={{display:'flex',gap:10,marginTop:24,justifyContent:'flex-end'}}>
+              <button onClick={()=>setShowStatusModal(false)} style={{padding:'10px 20px',border:'1.5px solid #e2e8f0',borderRadius:8,background:'#fff',color:'#64748b',fontWeight:600,cursor:'pointer',fontSize:14}}>Cancel</button>
+              <button onClick={handleStatusSave} style={{padding:'10px 20px',border:'none',borderRadius:8,background:'#2563eb',color:'#fff',fontWeight:600,cursor:'pointer',fontSize:14}}>Update Status</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
