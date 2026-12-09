@@ -18,3 +18,18 @@ body {
   from { transform: translateX(100%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
+/* orarch-dark-theme */
+html[data-theme="dark"] {
+  filter: invert(0.92) hue-rotate(180deg);
+  background: #fff;
+}
+html[data-theme="dark"] img,
+html[data-theme="dark"] video,
+html[data-theme="dark"] canvas,
+html[data-theme="dark"] iframe {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+html[data-theme="dark"] .keep-dark {
+  filter: invert(1) hue-rotate(180deg);
+}

@@ -1,4 +1,5 @@
 import { useRouter } from 'next/router';
+import { useT } from '../lib/i18n';
 import { useAuth } from '../hooks/useAuth';
 import { useState, useEffect, useRef } from 'react';
 
@@ -15,6 +16,7 @@ function IconBell() {
 
 export default function Topbar({ hideSearch = false, projectName = null }) {
   const router = useRouter();
+  const t = useT();
   const { user, logout } = useAuth();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -130,7 +132,7 @@ export default function Topbar({ hideSearch = false, projectName = null }) {
         {!hideSearch && (
           <div ref={searchRef} style={{ position: 'relative' }}>
             <input value={query} onChange={e => setQuery(e.target.value)} onFocus={() => query && setShowResults(true)}
-              placeholder="Search documents..."
+              placeholder={t('Search documents...')}
               style={{ border: '1px solid #e5e7eb', borderRadius: '20px', padding: '7px 16px', fontSize: '13px', width: '240px', outline: 'none' }} />
             {showResults && results.length > 0 && (
               <div style={{ position: 'absolute', top: '36px', left: 0, width: '320px', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 20px rgba(0,0,0,0.12)', zIndex: 100, overflow: 'hidden' }}>
@@ -218,8 +220,8 @@ export default function Topbar({ hideSearch = false, projectName = null }) {
               {/* Menu items */}
               <div style={{ padding: '6px 0' }}>
                 {[
-                  { label: 'My Profile', icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="#6b7280" strokeWidth="1.8"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round"/></svg>, action: () => {} },
-                  { label: 'Settings', icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="#6b7280" strokeWidth="1.8"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round"/></svg>, action: () => {} },
+                  { label: t('My Profile'), icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="#6b7280" strokeWidth="1.8"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round"/></svg>, action: () => router.push('/profile') },
+                  { label: t('Settings'), icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="#6b7280" strokeWidth="1.8"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round"/></svg>, action: () => router.push('/settings') },
                 ].map((item, i) => (
                   <button key={i} onClick={item.action} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', color: '#374151', textAlign: 'left' }}
                     onMouseEnter={e => e.currentTarget.style.background = '#f9fafb'}
@@ -233,7 +235,7 @@ export default function Topbar({ hideSearch = false, projectName = null }) {
                   onMouseEnter={e => e.currentTarget.style.background = '#fef2f2'}
                   onMouseLeave={e => e.currentTarget.style.background = 'none'}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="#ef4444" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  Sign out
+                  {t('Sign out')}
                 </button>
               </div>
             </div>

@@ -139,8 +139,8 @@ function ProjectRow({ project, onClick }) {
   );
 }
 const colorPalette = ['#2563EB','#0EA5E9','#7C3AED','#059669','#D97706','#DC2626'];
-const statusBg    = { ACTIVE:'#DCFCE7', ON_HOLD:'#FEF9C3', COMPLETED:'#DBEAFE', ARCHIVED:'#F1F5F9' };
-const statusColor = { ACTIVE:'#15803D', ON_HOLD:'#A16207', COMPLETED:'#1D4ED8', ARCHIVED:'#64748B' };
+const statusBg    = { ACTIVE:'#DCFCE7', ON_HOLD:'#FEF9C3', COMPLETED:'#DBEAFE', CANCELLED:'#FEE2E2', ARCHIVED:'#F1F5F9' };
+const statusColor = { ACTIVE:'#15803D', ON_HOLD:'#A16207', COMPLETED:'#1D4ED8', CANCELLED:'#B91C1C', ARCHIVED:'#64748B' };
 function formatDate(d) {
   if (!d) return '\u2014';
   return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -157,16 +157,15 @@ function ProjectCard({ project, index, onClick }) {
         overflow: 'hidden', cursor: 'pointer',
         boxShadow: hovered ? '0 4px 20px rgba(0,0,0,0.08)' : 'none', transition: 'box-shadow 0.2s',
       }}>
-      <div style={{ height: '4px', background: color }} />
       <div style={{ padding: '16px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
           <div style={{ fontSize: '14px', fontWeight: 700, color: '#1E293B' }}>{project.name}</div>
           <span style={{ background: statusBg[project.status]||'#F1F5F9', color: statusColor[project.status]||'#64748B', fontSize: '10px', fontWeight: 600, padding: '2px 8px', borderRadius: '20px' }}>
-            {project.status}
+            {(project.status||'').replace('_',' ')}
           </span>
         </div>
         <div style={{ fontSize: '12px', color: '#94A3B8', marginBottom: '8px' }}>
-          {project.clientName || 'No client'} \u00b7 {project.location || 'No location'}
+          {project.clientName || 'No client'} {'\u00b7'} {project.location || 'No location'}
         </div>
         {project.projectCode && (
           <div style={{ fontSize: '11px', color: '#64748B', background: '#F8FAFC', padding: '4px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '8px' }}>

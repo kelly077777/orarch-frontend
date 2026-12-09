@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 import { useEffect, useState, useRef } from 'react';
 
 function useIsMobile() {
@@ -220,7 +221,8 @@ function ProjectImageUpload({ project, onUploaded }) {
   );
 }
 
-function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile }) {
+function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile, events = [] }) {
+  const t = useT();
   const [weather, setWeather] = useState(null);
   const [forecast, setForecast] = useState([]);
   useEffect(function(){
@@ -244,10 +246,11 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile })
       })
       .catch(function(){});
   },[project]);
-  const completed = taskList.filter(t => t.status === 'COMPLETED').length;
-  const inProgress = taskList.filter(t => t.status === 'IN_PROGRESS' || t.status === 'IN_PROGRESS').length;
-  const pending = taskList.filter(t => t.status === 'PENDING').length;
-  const overdue = taskList.filter(t => t.status === 'OVERDUE').length;
+  const normStatus = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
+  const completed = taskList.filter(t => normStatus(t.status) === 'COMPLETED').length;
+  const inProgress = taskList.filter(t => normStatus(t.status) === 'INPROGRESS').length;
+  const pending = taskList.filter(t => ['PENDING', 'OPEN'].includes(normStatus(t.status))).length;
+  const overdue = taskList.filter(t => normStatus(t.status) === 'OVERDUE').length;
   const total = taskList.length;
   const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
 
@@ -265,10 +268,10 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile })
     { label: 'Observations', count: 0, accent: '#d97706',
       icon: (<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#d97706" strokeWidth="1.8"/><path d="M12 8v4M12 16h.01" stroke="#d97706" strokeWidth="2" strokeLinecap="round"/></svg>)
     },
-    { label: 'Tasks in progress', count: taskList.filter(t=>t.status==='IN_PROGRESS').length, accent: '#059669',
+    { label: 'Tasks in progress', count: inProgress, accent: '#059669',
       icon: (<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="#059669" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="#059669" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>)
     },
-    { label: 'Upcoming events', count: 0, accent: '#7c3aed',
+    { label: 'Upcoming events', count: events.filter(function (e) { const s = evDate(e.startTime); return s && s >= new Date(new Date().setHours(0, 0, 0, 0)); }).length, accent: '#7c3aed',
       icon: (<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="2" stroke="#7c3aed" strokeWidth="1.8"/><path d="M16 2v4M8 2v4M3 10h18" stroke="#7c3aed" strokeWidth="1.8" strokeLinecap="round"/></svg>)
     },
   ];
@@ -284,10 +287,23 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile })
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
               <span style={{ fontSize: '20px', fontWeight: 700, color: '#111827' }}>{project?.name || '—'}</span>
-              <span style={{ background: '#dcfce7', color: '#15803d', fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#16a34a', display: 'inline-block' }}></span>
-                Active
-              </span>
+              {(() => {
+                const st = project?.status || 'ACTIVE';
+                const map = {
+                  ACTIVE:    { bg: '#dcfce7', fg: '#15803d', dot: '#16a34a', label: 'Active' },
+                  ON_HOLD:   { bg: '#fef9c3', fg: '#a16207', dot: '#ca8a04', label: 'On hold' },
+                  COMPLETED: { bg: '#dbeafe', fg: '#1d4ed8', dot: '#2563eb', label: 'Completed' },
+                  CANCELLED: { bg: '#fee2e2', fg: '#b91c1c', dot: '#dc2626', label: 'Cancelled' },
+                  ARCHIVED:  { bg: '#f1f5f9', fg: '#64748b', dot: '#94a3b8', label: 'Archived' }
+                };
+                const s = map[st] || map.ACTIVE;
+                return (
+                  <span style={{ background: s.bg, color: s.fg, fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: s.dot, display: 'inline-block' }}></span>
+                    {s.label}
+                  </span>
+                );
+              })()}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', fontSize: '13px', color: '#6b7280' }}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="2" width="12" height="10" rx="1" stroke="#9ca3af" strokeWidth="1.3"/><path d="M1 5h12" stroke="#9ca3af" strokeWidth="1.3"/></svg>
@@ -390,7 +406,7 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile })
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 3l4 4-4 4" stroke="#d1d5db" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
             </div>
             <div style={{ fontSize: '28px', fontWeight: 700, color: '#111827', lineHeight: 1, marginBottom: '4px' }}>{tile.count}</div>
-            <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 500 }}>{tile.label}</div>
+            <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 500 }}>{t(tile.label)}</div>
           </div>
         ))}
         {/* Progress tile */}
@@ -1095,9 +1111,914 @@ function TasksTab({ projectId, taskList, setTaskList }) {
   );
 }
 
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://app.orarch247.fr/api';
+
+function evDate(v) {
+  if (!v) return null;
+  if (Array.isArray(v)) return new Date(v[0], v[1] - 1, v[2], v[3] || 0, v[4] || 0);
+  return new Date(v);
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+function toLocalInput(d) {
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function sameDay(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function CalendarTab({ projectId, events, setEvents }) {
+  const [month, setMonth] = useState(function () { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
+  const [modal, setModal] = useState(null);
+  const [form, setForm] = useState({ title: '', description: '', location: '', startTime: '', endTime: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const authHeaders = function () {
+    return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('orarch_token') };
+  };
+
+  const openNew = function (day) {
+    const d = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9, 0);
+    setForm({ title: '', description: '', location: '', startTime: toLocalInput(d), endTime: '' });
+    setError('');
+    setModal({ id: null });
+  };
+
+  const openEdit = function (ev) {
+    const s = evDate(ev.startTime);
+    const e = evDate(ev.endTime);
+    setForm({ title: ev.title || '', description: ev.description || '', location: ev.location || '', startTime: s ? toLocalInput(s) : '', endTime: e ? toLocalInput(e) : '' });
+    setError('');
+    setModal({ id: ev.id });
+  };
+
+  const save = async function () {
+    if (!form.title.trim() || !form.startTime) { setError('Title and start time are required'); return; }
+    setSaving(true);
+    setError('');
+    try {
+      const payload = { projectId: projectId, title: form.title.trim(), description: form.description, location: form.location, startTime: form.startTime, endTime: form.endTime || null };
+      const url = BASE_URL + '/events' + (modal.id ? '/' + modal.id : '');
+      const res = await fetch(url, { method: modal.id ? 'PUT' : 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
+      if (!res.ok) { setError('Could not save the event'); setSaving(false); return; }
+      const saved = await res.json();
+      setEvents(function (prev) {
+        return modal.id ? prev.map(function (x) { return x.id === saved.id ? saved : x; }) : prev.concat([saved]);
+      });
+      setModal(null);
+    } catch (e) { setError('Could not save the event'); }
+    setSaving(false);
+  };
+
+  const remove = async function () {
+    if (!modal.id || !confirm('Delete this event?')) return;
+    try {
+      const res = await fetch(BASE_URL + '/events/' + modal.id, { method: 'DELETE', headers: authHeaders() });
+      if (!res.ok) { setError('Could not delete the event'); return; }
+      setEvents(function (prev) { return prev.filter(function (x) { return x.id !== modal.id; }); });
+      setModal(null);
+    } catch (e) { setError('Could not delete the event'); }
+  };
+
+  const year = month.getFullYear();
+  const m = month.getMonth();
+  const offset = (new Date(year, m, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, m + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < offset; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, m, d));
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  const today = new Date();
+  const monthLabel = month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const eventsOn = function (day) {
+    return events.filter(function (ev) { const s = evDate(ev.startTime); return s && sameDay(s, day); })
+      .sort(function (a, b) { return evDate(a.startTime) - evDate(b.startTime); });
+  };
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const upcoming = events.filter(function (ev) { const s = evDate(ev.startTime); return s && s >= startOfToday; })
+    .sort(function (a, b) { return evDate(a.startTime) - evDate(b.startTime); })
+    .slice(0, 8);
+
+  const navBtn = { width: 32, height: 32, border: '1px solid #e5e7eb', borderRadius: 8, background: '#fff', cursor: 'pointer', fontSize: 16, color: '#374151' };
+  const fieldLabel = { fontSize: 13, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 };
+  const fieldInput = { width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box' };
+
+  return (
+    <div style={{ paddingTop: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button style={navBtn} onClick={function () { setMonth(new Date(year, m - 1, 1)); }}>&lsaquo;</button>
+          <div style={{ fontSize: 18, fontWeight: 700, color: '#111827', minWidth: 170, textAlign: 'center' }}>{monthLabel}</div>
+          <button style={navBtn} onClick={function () { setMonth(new Date(year, m + 1, 1)); }}>&rsaquo;</button>
+          <button style={Object.assign({}, navBtn, { width: 'auto', padding: '0 12px', fontSize: 13, fontWeight: 600 })} onClick={function () { setMonth(new Date(today.getFullYear(), today.getMonth(), 1)); }}>Today</button>
+        </div>
+        <button onClick={function () { openNew(new Date()); }} style={{ padding: '9px 18px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>+ New event</button>
+      </div>
+
+      <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, overflow: 'hidden' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', background: '#f9fafb', borderBottom: '1px solid #e5e7eb' }}>
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (d) {
+            return <div key={d} style={{ padding: '8px 10px', fontSize: 11, fontWeight: 600, color: '#6b7280', textTransform: 'uppercase' }}>{d}</div>;
+          })}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
+          {cells.map(function (day, i) {
+            if (!day) return <div key={i} style={{ minHeight: 96, background: '#fafafa', borderRight: '1px solid #f3f4f6', borderBottom: '1px solid #f3f4f6' }} />;
+            const list = eventsOn(day);
+            const isToday = sameDay(day, today);
+            return (
+              <div key={i} onClick={function () { openNew(day); }} style={{ minHeight: 96, padding: 6, borderRight: '1px solid #f3f4f6', borderBottom: '1px solid #f3f4f6', cursor: 'pointer', background: '#fff' }}>
+                <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, width: 22, height: 22, lineHeight: '22px', textAlign: 'center', borderRadius: '50%', background: isToday ? '#2563eb' : 'transparent', color: isToday ? '#fff' : '#374151' }}>{day.getDate()}</div>
+                {list.slice(0, 3).map(function (ev) {
+                  const s = evDate(ev.startTime);
+                  return (
+                    <div key={ev.id} onClick={function (e) { e.stopPropagation(); openEdit(ev); }} title={ev.title}
+                      style={{ fontSize: 11, background: '#eff6ff', color: '#1d4ed8', borderRadius: 4, padding: '2px 6px', marginBottom: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {pad2(s.getHours()) + ':' + pad2(s.getMinutes()) + ' ' + ev.title}
+                    </div>
+                  );
+                })}
+                {list.length > 3 && <div style={{ fontSize: 10, color: '#6b7280' }}>{'+' + (list.length - 3) + ' more'}</div>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: '16px 20px', marginTop: 16 }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', marginBottom: 10 }}>Upcoming events</div>
+        {upcoming.length === 0 ? (
+          <div style={{ fontSize: 13, color: '#9ca3af' }}>No upcoming events</div>
+        ) : upcoming.map(function (ev) {
+          const s = evDate(ev.startTime);
+          return (
+            <div key={ev.id} onClick={function () { openEdit(ev); }} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 0', borderBottom: '1px solid #f3f4f6', cursor: 'pointer' }}>
+              <div style={{ width: 46, textAlign: 'center', background: '#eff6ff', borderRadius: 8, padding: '4px 0' }}>
+                <div style={{ fontSize: 10, color: '#2563eb', fontWeight: 600, textTransform: 'uppercase' }}>{s.toLocaleDateString('en-GB', { month: 'short' })}</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: '#1d4ed8' }}>{s.getDate()}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#111827' }}>{ev.title}</div>
+                <div style={{ fontSize: 11, color: '#6b7280' }}>{pad2(s.getHours()) + ':' + pad2(s.getMinutes())}{ev.location ? ' - ' + ev.location : ''}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {modal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={function () { setModal(null); }}>
+          <div style={{ background: '#fff', borderRadius: 16, padding: 28, width: 480, maxWidth: '92vw', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }} onClick={function (e) { e.stopPropagation(); }}>
+            <h2 style={{ margin: '0 0 18px', fontSize: 20, fontWeight: 700, color: '#1e293b' }}>{modal.id ? 'Edit event' : 'New event'}</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div>
+                <label style={fieldLabel}>Title</label>
+                <input value={form.title} onChange={function (e) { setForm(Object.assign({}, form, { title: e.target.value })); }} style={fieldInput} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
+                <div>
+                  <label style={fieldLabel}>Starts</label>
+                  <input type="datetime-local" value={form.startTime} onChange={function (e) { setForm(Object.assign({}, form, { startTime: e.target.value })); }} style={fieldInput} />
+                </div>
+                <div>
+                  <label style={fieldLabel}>Ends (optional)</label>
+                  <input type="datetime-local" value={form.endTime} onChange={function (e) { setForm(Object.assign({}, form, { endTime: e.target.value })); }} style={fieldInput} />
+                </div>
+              </div>
+              <div>
+                <label style={fieldLabel}>Location</label>
+                <input value={form.location} onChange={function (e) { setForm(Object.assign({}, form, { location: e.target.value })); }} style={fieldInput} />
+              </div>
+              <div>
+                <label style={fieldLabel}>Description</label>
+                <textarea rows={3} value={form.description} onChange={function (e) { setForm(Object.assign({}, form, { description: e.target.value })); }} style={Object.assign({}, fieldInput, { resize: 'vertical' })} />
+              </div>
+            </div>
+            {error && <div style={{ color: '#dc2626', fontSize: 13, marginTop: 10 }}>{error}</div>}
+            <div style={{ display: 'flex', gap: 10, marginTop: 22, alignItems: 'center' }}>
+              {modal.id && <button onClick={remove} style={{ padding: '10px 16px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Delete</button>}
+              <div style={{ flex: 1 }} />
+              <button onClick={function () { setModal(null); }} style={{ padding: '10px 20px', border: '1.5px solid #e2e8f0', borderRadius: 8, background: '#fff', color: '#64748b', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Cancel</button>
+              <button onClick={save} disabled={saving} style={{ padding: '10px 20px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: 14, opacity: saving ? 0.7 : 1 }}>{saving ? 'Saving...' : 'Save'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EventsLoader({ projectId, setEvents }) {
+  useEffect(function () {
+    if (!projectId) return;
+    fetch(BASE_URL + '/events?projectId=' + projectId, { headers: { Authorization: 'Bearer ' + localStorage.getItem('orarch_token') } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (d) { setEvents(Array.isArray(d) ? d : []); })
+      .catch(function () {});
+  }, [projectId]);
+  return null;
+}
+
+function parseItems(s) {
+  try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+
+function printReport(r, items) {
+  const esc = function (s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  const md = evDate(r.meetingDate);
+  const nm = evDate(r.nextMeeting);
+  const rows = items.map(function (it) {
+    return '<tr><td>' + esc(it.task) + '</td><td>' + esc(it.responsible) + '</td><td>' + esc(it.due) + '</td><td>' + (it.done ? 'Done' : 'Open') + '</td></tr>';
+  }).join('');
+  const attendees = String(r.attendees || '').split('\n').filter(function (x) { return x.trim(); }).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
+  const html = '<html><head><title>' + esc(r.title) + '</title><style>body{font-family:Arial,sans-serif;padding:32px;color:#111}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#f3f4f6}.meta{color:#555;font-size:13px}pre{white-space:pre-wrap;font-family:inherit;font-size:14px}</style></head><body>'
+    + '<h1>Compte rendu - ' + esc(r.title) + '</h1>'
+    + '<div class="meta">' + (md ? md.toLocaleString('en-GB') : '') + (r.location ? ' - ' + esc(r.location) : '') + '</div>'
+    + '<h2>Attendees</h2><ul>' + attendees + '</ul>'
+    + '<h2>Discussion and decisions</h2><pre>' + esc(r.notes) + '</pre>'
+    + '<h2>Action items</h2>' + (rows ? '<table><tr><th>Action</th><th>Responsible</th><th>Due</th><th>Status</th></tr>' + rows + '</table>' : '<div class="meta">None</div>')
+    + (nm ? '<h2>Next meeting</h2><div>' + nm.toLocaleString('en-GB') + '</div>' : '')
+    + '</body></html>';
+  const w = window.open('', '_blank');
+  if (!w) { alert('Please allow pop-ups to print'); return; }
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(function () { w.print(); }, 300);
+}
+
+function CompteRenduTab({ projectId }) {
+  const emptyForm = function () {
+    return { title: '', meetingDate: toLocalInput(new Date()), location: '', attendees: '', notes: '', nextMeeting: '', actionItems: [] };
+  };
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modal, setModal] = useState(null);
+  const [form, setForm] = useState(emptyForm());
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const authHeaders = function () {
+    return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('orarch_token') };
+  };
+
+  useEffect(function () {
+    if (!projectId) return;
+    fetch(BASE_URL + '/meeting-reports?projectId=' + projectId, { headers: authHeaders() })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (d) { setReports(Array.isArray(d) ? d : []); setLoading(false); })
+      .catch(function () { setLoading(false); });
+  }, [projectId]);
+
+  const openNew = function () {
+    setForm(emptyForm());
+    setError('');
+    setModal({ id: null });
+  };
+
+  const openEdit = function (r) {
+    const md = evDate(r.meetingDate);
+    const nm = evDate(r.nextMeeting);
+    setForm({
+      title: r.title || '',
+      meetingDate: md ? toLocalInput(md) : '',
+      location: r.location || '',
+      attendees: r.attendees || '',
+      notes: r.notes || '',
+      nextMeeting: nm ? toLocalInput(nm) : '',
+      actionItems: parseItems(r.actionItems)
+    });
+    setError('');
+    setModal({ id: r.id });
+  };
+
+  const setField = function (k, v) { setForm(function (f) { return Object.assign({}, f, { [k]: v }); }); };
+  const setItem = function (i, k, v) {
+    setForm(function (f) {
+      const items = f.actionItems.map(function (it, idx) { return idx === i ? Object.assign({}, it, { [k]: v }) : it; });
+      return Object.assign({}, f, { actionItems: items });
+    });
+  };
+  const addItem = function () {
+    setForm(function (f) { return Object.assign({}, f, { actionItems: f.actionItems.concat([{ task: '', responsible: '', due: '', done: false }]) }); });
+  };
+  const removeItem = function (i) {
+    setForm(function (f) { return Object.assign({}, f, { actionItems: f.actionItems.filter(function (_, idx) { return idx !== i; }) }); });
+  };
+
+  const save = async function () {
+    if (!form.title.trim() || !form.meetingDate) { setError('Title and meeting date are required'); return; }
+    setSaving(true);
+    setError('');
+    try {
+      const payload = {
+        projectId: projectId,
+        title: form.title.trim(),
+        meetingDate: form.meetingDate,
+        location: form.location,
+        attendees: form.attendees,
+        notes: form.notes,
+        nextMeeting: form.nextMeeting || null,
+        actionItems: JSON.stringify(form.actionItems.filter(function (it) { return it.task && it.task.trim(); }))
+      };
+      const url = BASE_URL + '/meeting-reports' + (modal.id ? '/' + modal.id : '');
+      const res = await fetch(url, { method: modal.id ? 'PUT' : 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
+      if (!res.ok) { setError('Could not save the report'); setSaving(false); return; }
+      const saved = await res.json();
+      setReports(function (prev) {
+        const next = modal.id ? prev.map(function (x) { return x.id === saved.id ? saved : x; }) : prev.concat([saved]);
+        return next.sort(function (a, b) { return evDate(b.meetingDate) - evDate(a.meetingDate); });
+      });
+      setModal(null);
+    } catch (e) { setError('Could not save the report'); }
+    setSaving(false);
+  };
+
+  const remove = async function () {
+    if (!modal.id || !confirm('Delete this compte rendu?')) return;
+    try {
+      const res = await fetch(BASE_URL + '/meeting-reports/' + modal.id, { method: 'DELETE', headers: authHeaders() });
+      if (!res.ok) { setError('Could not delete the report'); return; }
+      setReports(function (prev) { return prev.filter(function (x) { return x.id !== modal.id; }); });
+      setModal(null);
+    } catch (e) { setError('Could not delete the report'); }
+  };
+
+  const fieldLabel = { fontSize: 13, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 };
+  const fieldInput = { width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box' };
+
+  return (
+    <div style={{ paddingTop: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+        <div style={{ fontSize: 14, color: '#6b7280' }}>{reports.length + (reports.length === 1 ? ' report' : ' reports')}</div>
+        <button onClick={openNew} style={{ padding: '9px 18px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>+ New compte rendu</button>
+      </div>
+
+      {loading ? (
+        <div style={{ color: '#9ca3af', fontSize: 13 }}>Loading...</div>
+      ) : reports.length === 0 ? (
+        <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: '48px 20px', textAlign: 'center' }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: '#6b7280', marginBottom: 6 }}>No compte rendu yet</div>
+          <div style={{ fontSize: 13, color: '#9ca3af' }}>Record a meeting: attendees, decisions and action items.</div>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {reports.map(function (r) {
+            const d = evDate(r.meetingDate);
+            const items = parseItems(r.actionItems);
+            const open = items.filter(function (it) { return !it.done; }).length;
+            const people = String(r.attendees || '').split('\n').filter(function (x) { return x.trim(); }).length;
+            return (
+              <div key={r.id} onClick={function () { openEdit(r); }} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer' }}>
+                <div style={{ width: 52, textAlign: 'center', background: '#eff6ff', borderRadius: 8, padding: '6px 0', flexShrink: 0 }}>
+                  <div style={{ fontSize: 10, color: '#2563eb', fontWeight: 600, textTransform: 'uppercase' }}>{d ? d.toLocaleDateString('en-GB', { month: 'short' }) : ''}</div>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: '#1d4ed8' }}>{d ? d.getDate() : ''}</div>
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: '#111827' }}>{r.title}</div>
+                  <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
+                    {(d ? d.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '') + (r.location ? ' - ' + r.location : '')}
+                  </div>
+                </div>
+                <div style={{ fontSize: 12, color: '#6b7280', textAlign: 'right' }}>
+                  <div>{people + (people === 1 ? ' attendee' : ' attendees')}</div>
+                  <div style={{ color: open > 0 ? '#d97706' : '#16a34a', fontWeight: 600 }}>{open > 0 ? open + ' open action' + (open === 1 ? '' : 's') : (items.length > 0 ? 'All actions done' : 'No actions')}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {modal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={function () { setModal(null); }}>
+          <div style={{ background: '#fff', borderRadius: 16, padding: 28, width: 680, maxWidth: '94vw', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }} onClick={function (e) { e.stopPropagation(); }}>
+            <h2 style={{ margin: '0 0 18px', fontSize: 20, fontWeight: 700, color: '#1e293b' }}>{modal.id ? 'Compte rendu' : 'New compte rendu'}</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label style={fieldLabel}>Title</label>
+                <input value={form.title} onChange={function (e) { setField('title', e.target.value); }} placeholder="e.g. Weekly site meeting" style={fieldInput} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
+                <div>
+                  <label style={fieldLabel}>Date and time</label>
+                  <input type="datetime-local" value={form.meetingDate} onChange={function (e) { setField('meetingDate', e.target.value); }} style={fieldInput} />
+                </div>
+                <div>
+                  <label style={fieldLabel}>Location</label>
+                  <input value={form.location} onChange={function (e) { setField('location', e.target.value); }} style={fieldInput} />
+                </div>
+              </div>
+              <div>
+                <label style={fieldLabel}>Attendees (one per line)</label>
+                <textarea rows={3} value={form.attendees} onChange={function (e) { setField('attendees', e.target.value); }} placeholder={'Name - Company - Role'} style={Object.assign({}, fieldInput, { resize: 'vertical' })} />
+              </div>
+              <div>
+                <label style={fieldLabel}>Discussion and decisions</label>
+                <textarea rows={6} value={form.notes} onChange={function (e) { setField('notes', e.target.value); }} style={Object.assign({}, fieldInput, { resize: 'vertical' })} />
+              </div>
+              <div>
+                <label style={fieldLabel}>Action items</label>
+                {form.actionItems.map(function (it, i) {
+                  return (
+                    <div key={i} style={{ display: 'grid', gridTemplateColumns: '22px minmax(0,2fr) minmax(0,1.2fr) 140px 30px', gap: 8, marginBottom: 8, alignItems: 'center' }}>
+                      <input type="checkbox" checked={!!it.done} onChange={function (e) { setItem(i, 'done', e.target.checked); }} />
+                      <input value={it.task} onChange={function (e) { setItem(i, 'task', e.target.value); }} placeholder="Action" style={fieldInput} />
+                      <input value={it.responsible} onChange={function (e) { setItem(i, 'responsible', e.target.value); }} placeholder="Responsible" style={fieldInput} />
+                      <input type="date" value={it.due} onChange={function (e) { setItem(i, 'due', e.target.value); }} style={fieldInput} />
+                      <button onClick={function () { removeItem(i); }} style={{ border: 'none', background: 'none', color: '#dc2626', cursor: 'pointer', fontSize: 16 }}>&times;</button>
+                    </div>
+                  );
+                })}
+                <button onClick={addItem} style={{ padding: '7px 14px', border: '1.5px dashed #cbd5e1', borderRadius: 8, background: '#fff', color: '#2563eb', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>+ Add action item</button>
+              </div>
+              <div style={{ maxWidth: 260 }}>
+                <label style={fieldLabel}>Next meeting (optional)</label>
+                <input type="datetime-local" value={form.nextMeeting} onChange={function (e) { setField('nextMeeting', e.target.value); }} style={fieldInput} />
+              </div>
+            </div>
+            {error && <div style={{ color: '#dc2626', fontSize: 13, marginTop: 10 }}>{error}</div>}
+            <div style={{ display: 'flex', gap: 10, marginTop: 22, alignItems: 'center' }}>
+              {modal.id && <button onClick={remove} style={{ padding: '10px 16px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Delete</button>}
+              <button onClick={function () { printReport(form, form.actionItems.filter(function (it) { return it.task && it.task.trim(); })); }} style={{ padding: '10px 16px', border: '1.5px solid #e2e8f0', borderRadius: 8, background: '#fff', color: '#374151', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Print / PDF</button>
+              <div style={{ flex: 1 }} />
+              <button onClick={function () { setModal(null); }} style={{ padding: '10px 20px', border: '1.5px solid #e2e8f0', borderRadius: 8, background: '#fff', color: '#64748b', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Cancel</button>
+              <button onClick={save} disabled={saving} style={{ padding: '10px 20px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: 14, opacity: saving ? 0.7 : 1 }}>{saving ? 'Saving...' : 'Save'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function rptCountBy(list, getter) {
+  const map = {};
+  list.forEach(function (x) { const k = getter(x) || 'Unspecified'; map[k] = (map[k] || 0) + 1; });
+  return Object.keys(map).map(function (k) { return { label: k, count: map[k] }; }).sort(function (a, b) { return b.count - a.count; });
+}
+function rptNorm(s) { return String(s || '').toUpperCase().replace(/[^A-Z]/g, ''); }
+function rptParse(s) {
+  try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+
+function RptBreakdown({ title, rows, color }) {
+  const total = rows.reduce(function (s, r) { return s + r.count; }, 0);
+  return (
+    <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: '16px 18px' }}>
+      <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', marginBottom: 12 }}>{title}</div>
+      {rows.length === 0 ? (
+        <div style={{ fontSize: 13, color: '#9ca3af' }}>No data</div>
+      ) : rows.map(function (r) {
+        const pct = total ? Math.round((r.count / total) * 100) : 0;
+        return (
+          <div key={r.label} style={{ marginBottom: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#374151', marginBottom: 4 }}>
+              <span>{r.label}</span>
+              <span style={{ fontWeight: 600 }}>{r.count + ' (' + pct + '%)'}</span>
+            </div>
+            <div style={{ height: 6, background: '#f3f4f6', borderRadius: 3, overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: pct + '%', background: color, borderRadius: 3 }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ReportsTab({ project, taskList, docList, events }) {
+  const [observations, setObservations] = useState([]);
+  const [meetings, setMeetings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const projectId = project && project.id;
+
+  useEffect(function () {
+    if (!projectId) return;
+    const h = { Authorization: 'Bearer ' + localStorage.getItem('orarch_token') };
+    Promise.all([
+      fetch(BASE_URL + '/observations?projectId=' + projectId, { headers: h }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+      fetch(BASE_URL + '/meeting-reports?projectId=' + projectId, { headers: h }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+    ]).then(function (res) {
+      setObservations(Array.isArray(res[0]) ? res[0] : []);
+      setMeetings(Array.isArray(res[1]) ? res[1] : []);
+      setLoading(false);
+    });
+  }, [projectId]);
+
+  const tasks = taskList || [];
+  const docs = docList || [];
+  const evs = events || [];
+  const doneTasks = tasks.filter(function (t) { return rptNorm(t.status) === 'COMPLETED'; }).length;
+  const progress = tasks.length ? Math.round((doneTasks / tasks.length) * 100) : 0;
+  const closedObs = ['CLOSED', 'RESOLVED', 'DONE', 'COMPLETED'];
+  const openObs = observations.filter(function (o) { return closedObs.indexOf(rptNorm(o.status)) === -1; }).length;
+  const todayStart = new Date(new Date().setHours(0, 0, 0, 0));
+  const upcoming = evs.filter(function (e) { const s = evDate(e.startTime); return s && s >= todayStart; })
+    .sort(function (a, b) { return evDate(a.startTime) - evDate(b.startTime); }).slice(0, 5);
+  const openTasks = tasks.filter(function (t) { const n = rptNorm(t.status); return n !== 'COMPLETED' && n !== 'CANCELED' && n !== 'CANCELLED'; }).slice(0, 8);
+  const taskRows = rptCountBy(tasks, function (t) { return t.status; });
+  const obsStatusRows = rptCountBy(observations, function (o) { return o.status; });
+  const obsPriorityRows = rptCountBy(observations, function (o) { return o.priority; });
+  const docStatusRows = rptCountBy(docs, function (d) { return d.status; });
+  const docTypeRows = rptCountBy(docs, function (d) { return d.documentType; });
+  const openActions = meetings.reduce(function (s, m) { return s + rptParse(m.actionItems).filter(function (it) { return !it.done; }).length; }, 0);
+
+  const exportCsv = function () {
+    const q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+    const lines = [['Type', 'Title', 'Status', 'Assigned / Responsible', 'Priority', 'Due'].map(q).join(',')];
+    tasks.forEach(function (t) { lines.push(['Task', t.title, t.status, t.assigneeName, t.priority, t.dueDate || t.deadline].map(q).join(',')); });
+    observations.forEach(function (o) { lines.push(['Observation', o.title, o.status, o.responsibleCompany, o.priority, o.deadline].map(q).join(',')); });
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (project.name || 'project') + '-report.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const printPdf = function () {
+    const esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    const table = function (rows) {
+      return rows.length ? '<table>' + rows.map(function (r) { return '<tr><td>' + esc(r.label) + '</td><td style="width:70px">' + r.count + '</td></tr>'; }).join('') + '</table>' : '<div class="meta">No data</div>';
+    };
+    const tile = function (label, val) { return '<div class="tile"><b>' + esc(val) + '</b><span>' + esc(label) + '</span></div>'; };
+    const taskTable = openTasks.length ? '<table><tr><th>Task</th><th>Assigned to</th><th>Status</th></tr>' + openTasks.map(function (t) { return '<tr><td>' + esc(t.title) + '</td><td>' + esc(t.assigneeName) + '</td><td>' + esc(t.status) + '</td></tr>'; }).join('') + '</table>' : '<div class="meta">No open tasks</div>';
+    const html = '<html><head><title>' + esc(project.name) + ' - Project report</title><style>body{font-family:Arial,sans-serif;padding:32px;color:#111}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#f3f4f6}.meta{color:#555;font-size:13px}.tiles{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.tile{border:1px solid #ddd;border-radius:8px;padding:10px 14px;min-width:120px}.tile b{display:block;font-size:20px}.tile span{font-size:12px;color:#555}</style></head><body>'
+      + '<h1>' + esc(project.name) + ' - Project report</h1>'
+      + '<div class="meta">' + [project.clientName, project.location, project.status].filter(Boolean).map(esc).join(' - ') + ' | Generated ' + new Date().toLocaleString('en-GB') + '</div>'
+      + '<div class="tiles">' + tile('Documents', docs.length) + tile('Tasks done', doneTasks + ' / ' + tasks.length) + tile('Progress', progress + '%') + tile('Open observations', openObs) + tile('Upcoming events', upcoming.length) + tile('Compte rendu', meetings.length) + '</div>'
+      + '<h2>Tasks by status</h2>' + table(taskRows)
+      + '<h2>Observations by status</h2>' + table(obsStatusRows)
+      + '<h2>Observations by priority</h2>' + table(obsPriorityRows)
+      + '<h2>Documents by status</h2>' + table(docStatusRows)
+      + '<h2>Documents by type</h2>' + table(docTypeRows)
+      + '<h2>Open tasks</h2>' + taskTable
+      + '</body></html>';
+    const w = window.open('', '_blank');
+    if (!w) { alert('Please allow pop-ups to print'); return; }
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    setTimeout(function () { w.print(); }, 300);
+  };
+
+  const tiles = [
+    { label: 'Documents', value: docs.length, color: '#2563eb' },
+    { label: 'Tasks done', value: doneTasks + ' / ' + tasks.length, color: '#059669' },
+    { label: 'Progress', value: progress + '%', color: '#16a34a' },
+    { label: 'Open observations', value: loading ? '...' : openObs, color: '#d97706' },
+    { label: 'Upcoming events', value: upcoming.length, color: '#7c3aed' },
+    { label: 'Compte rendu', value: loading ? '...' : meetings.length, color: '#0891b2' }
+  ];
+  const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: '16px 18px' };
+  const cardTitle = { fontSize: 14, fontWeight: 700, color: '#111827', marginBottom: 12 };
+
+  return (
+    <div style={{ paddingTop: 8 }}>
+      <div style={Object.assign({}, card, { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 })}>
+        <div>
+          <div style={{ fontSize: 18, fontWeight: 700, color: '#111827' }}>{(project && project.name) || ''}</div>
+          <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
+            {[project && project.clientName, project && project.location, project && project.status].filter(Boolean).join(' - ') + ' | Generated ' + new Date().toLocaleDateString('en-GB')}
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={exportCsv} style={{ padding: '9px 16px', border: '1.5px solid #e2e8f0', borderRadius: 8, background: '#fff', color: '#374151', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Export CSV</button>
+          <button onClick={printPdf} style={{ padding: '9px 16px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Print / PDF</button>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 16 }}>
+        {tiles.map(function (t) {
+          return (
+            <div key={t.label} style={card}>
+              <div style={{ fontSize: 24, fontWeight: 700, color: t.color }}>{t.value}</div>
+              <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>{t.label}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12, marginBottom: 16 }}>
+        <RptBreakdown title="Tasks by status" rows={taskRows} color="#3b82f6" />
+        <RptBreakdown title="Observations by status" rows={obsStatusRows} color="#d97706" />
+        <RptBreakdown title="Observations by priority" rows={obsPriorityRows} color="#ef4444" />
+        <RptBreakdown title="Documents by status" rows={docStatusRows} color="#2563eb" />
+        <RptBreakdown title="Documents by type" rows={docTypeRows} color="#7c3aed" />
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 12 }}>
+        <div style={card}>
+          <div style={cardTitle}>Open tasks</div>
+          {openTasks.length === 0 ? <div style={{ fontSize: 13, color: '#9ca3af' }}>No open tasks</div> : openTasks.map(function (t, i) {
+            return (
+              <div key={t.id || i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '7px 0', borderBottom: '1px solid #f3f4f6', fontSize: 13 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, color: '#111827' }}>{t.title}</div>
+                  {t.assigneeName && <div style={{ fontSize: 11, color: '#6b7280' }}>{t.assigneeName}</div>}
+                </div>
+                <span style={{ fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>{t.status}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div style={card}>
+          <div style={cardTitle}>Upcoming events</div>
+          {upcoming.length === 0 ? <div style={{ fontSize: 13, color: '#9ca3af' }}>No upcoming events</div> : upcoming.map(function (e) {
+            const s = evDate(e.startTime);
+            return (
+              <div key={e.id} style={{ padding: '7px 0', borderBottom: '1px solid #f3f4f6', fontSize: 13 }}>
+                <div style={{ fontWeight: 600, color: '#111827' }}>{e.title}</div>
+                <div style={{ fontSize: 11, color: '#6b7280' }}>{s.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={card}>
+          <div style={cardTitle}>{'Recent compte rendu' + (openActions > 0 ? ' (' + openActions + ' open actions)' : '')}</div>
+          {meetings.length === 0 ? <div style={{ fontSize: 13, color: '#9ca3af' }}>No compte rendu yet</div> : meetings.slice(0, 5).map(function (m) {
+            const d = evDate(m.meetingDate);
+            const open = rptParse(m.actionItems).filter(function (it) { return !it.done; }).length;
+            return (
+              <div key={m.id} style={{ padding: '7px 0', borderBottom: '1px solid #f3f4f6', fontSize: 13 }}>
+                <div style={{ fontWeight: 600, color: '#111827' }}>{m.title}</div>
+                <div style={{ fontSize: 11, color: '#6b7280' }}>{(d ? d.toLocaleDateString('en-GB', { dateStyle: 'medium' }) : '') + ' - ' + open + ' open action' + (open === 1 ? '' : 's')}</div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const PROJECT_ROLES = ['ADMIN', 'MANAGER', 'ARCHITECT', 'ENGINEER', 'VIEWER'];
+const ROLE_BG = { ADMIN: '#FEE2E2', MANAGER: '#EDE9FE', ARCHITECT: '#DBEAFE', ENGINEER: '#DCFCE7', VIEWER: '#F1F5F9' };
+const ROLE_FG = { ADMIN: '#DC2626', MANAGER: '#7C3AED', ARCHITECT: '#1D4ED8', ENGINEER: '#15803D', VIEWER: '#64748B' };
+const AVATAR_COLORS = ['#2563EB', '#7C3AED', '#059669', '#D97706', '#0EA5E9'];
+
+function TeamTab({ projectId }) {
+  const [members, setMembers] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [addUserId, setAddUserId] = useState('');
+  const [addRole, setAddRole] = useState('VIEWER');
+  const [error, setError] = useState('');
+
+  const headers = function () {
+    return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('orarch_token') };
+  };
+
+  useEffect(function () {
+    if (!projectId) return;
+    Promise.all([
+      fetch(BASE_URL + '/projects/' + projectId + '/members', { headers: headers() }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+      fetch(BASE_URL + '/users', { headers: headers() }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+    ]).then(function (res) {
+      setMembers(Array.isArray(res[0]) ? res[0] : []);
+      setUsers(Array.isArray(res[1]) ? res[1] : []);
+      setLoading(false);
+    });
+  }, [projectId]);
+
+  const userOf = function (id) { return users.find(function (u) { return u.id === id; }); };
+  const nameOf = function (u) {
+    if (!u) return 'Unknown user';
+    const n = ((u.firstName || '') + ' ' + (u.lastName || '')).trim();
+    return n || u.email || 'Unknown user';
+  };
+  const initialsOf = function (u) {
+    if (!u) return '?';
+    return (((u.firstName || '').charAt(0)) + ((u.lastName || '').charAt(0))).toUpperCase() || (u.email || '?').charAt(0).toUpperCase();
+  };
+  const available = users.filter(function (u) { return !members.some(function (m) { return m.userId === u.id; }); });
+
+  const addMember = async function () {
+    if (!addUserId) { setError('Choose a person to add'); return; }
+    setError('');
+    try {
+      const res = await fetch(BASE_URL + '/projects/' + projectId + '/members', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: addUserId, role: addRole }) });
+      if (!res.ok) { setError('Could not add this member'); return; }
+      const saved = await res.json();
+      setMembers(function (prev) { return prev.filter(function (m) { return m.userId !== saved.userId; }).concat([saved]); });
+      setAddUserId('');
+      setAddRole('VIEWER');
+    } catch (e) { setError('Could not add this member'); }
+  };
+
+  const changeRole = async function (m, role) {
+    setError('');
+    try {
+      const res = await fetch(BASE_URL + '/projects/' + projectId + '/members/' + m.userId, { method: 'PUT', headers: headers(), body: JSON.stringify({ role: role }) });
+      if (!res.ok) { setError('Could not change the role'); return; }
+      const saved = await res.json();
+      setMembers(function (prev) { return prev.map(function (x) { return x.userId === saved.userId ? saved : x; }); });
+    } catch (e) { setError('Could not change the role'); }
+  };
+
+  const removeMember = async function (m) {
+    if (!confirm('Remove ' + nameOf(userOf(m.userId)) + ' from this project?')) return;
+    setError('');
+    try {
+      const res = await fetch(BASE_URL + '/projects/' + projectId + '/members/' + m.userId, { method: 'DELETE', headers: headers() });
+      if (!res.ok) { setError('Could not remove this member'); return; }
+      setMembers(function (prev) { return prev.filter(function (x) { return x.userId !== m.userId; }); });
+    } catch (e) { setError('Could not remove this member'); }
+  };
+
+  const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12 };
+  const select = { padding: '9px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13, background: '#fff', outline: 'none' };
+
+  return (
+    <div style={{ paddingTop: 8 }}>
+      <div style={Object.assign({}, card, { padding: '16px 18px', marginBottom: 16 })}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', marginBottom: 10 }}>Add a team member</div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <select value={addUserId} onChange={function (e) { setAddUserId(e.target.value); }} style={Object.assign({}, select, { minWidth: 240 })}>
+            <option value="">{available.length === 0 ? 'Everyone is already a member' : 'Select a person...'}</option>
+            {available.map(function (u) { return <option key={u.id} value={u.id}>{nameOf(u) + (u.email ? ' (' + u.email + ')' : '')}</option>; })}
+          </select>
+          <select value={addRole} onChange={function (e) { setAddRole(e.target.value); }} style={select}>
+            {PROJECT_ROLES.map(function (r) { return <option key={r} value={r}>{r}</option>; })}
+          </select>
+          <button onClick={addMember} style={{ padding: '9px 18px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Add to project</button>
+        </div>
+        {error && <div style={{ color: '#dc2626', fontSize: 13, marginTop: 10 }}>{error}</div>}
+      </div>
+
+      <div style={Object.assign({}, card, { overflow: 'hidden' })}>
+        <div style={{ padding: '14px 18px', borderBottom: '1px solid #f3f4f6', fontSize: 14, fontWeight: 700, color: '#111827' }}>{'Project members (' + members.length + ')'}</div>
+        {loading ? (
+          <div style={{ padding: 20, fontSize: 13, color: '#9ca3af' }}>Loading...</div>
+        ) : members.length === 0 ? (
+          <div style={{ padding: '36px 20px', textAlign: 'center', fontSize: 13, color: '#9ca3af' }}>No members yet. Add someone above.</div>
+        ) : members.map(function (m, i) {
+          const u = userOf(m.userId);
+          const joined = evDate(m.joinedAt);
+          return (
+            <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 18px', borderBottom: '1px solid #f3f4f6', flexWrap: 'wrap' }}>
+              <div style={{ width: 36, height: 36, borderRadius: '50%', background: AVATAR_COLORS[i % AVATAR_COLORS.length], color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>{initialsOf(u)}</div>
+              <div style={{ flex: 1, minWidth: 160 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: '#111827' }}>{nameOf(u)}</div>
+                <div style={{ fontSize: 12, color: '#6b7280' }}>{u && u.email ? u.email : ''}</div>
+              </div>
+              <div style={{ fontSize: 12, color: '#9ca3af', minWidth: 90 }}>{joined ? 'Joined ' + joined.toLocaleDateString('en-GB', { dateStyle: 'medium' }) : ''}</div>
+              <select value={m.role || 'VIEWER'} onChange={function (e) { changeRole(m, e.target.value); }}
+                style={{ padding: '6px 10px', border: 'none', borderRadius: 20, fontSize: 12, fontWeight: 600, background: ROLE_BG[m.role] || '#F1F5F9', color: ROLE_FG[m.role] || '#64748B', cursor: 'pointer', outline: 'none' }}>
+                {PROJECT_ROLES.map(function (r) { return <option key={r} value={r}>{r}</option>; })}
+              </select>
+              <button onClick={function () { removeMember(m); }} style={{ padding: '6px 12px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Remove</button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function toDateInput(v) {
+  if (!v) return '';
+  if (Array.isArray(v)) return v[0] + '-' + pad2(v[1]) + '-' + pad2(v[2]);
+  return String(v).slice(0, 10);
+}
+
+function ProjectSettingsTab({ project, onSaved, onArchive, onDelete }) {
+  const initial = function () {
+    return {
+      name: (project && project.name) || '',
+      projectCode: (project && project.projectCode) || '',
+      clientName: (project && project.clientName) || '',
+      location: (project && project.location) || '',
+      description: (project && project.description) || '',
+      startDate: toDateInput(project && project.startDate),
+      endDate: toDateInput(project && project.endDate),
+      status: (project && project.status) || 'ACTIVE'
+    };
+  };
+  const [form, setForm] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const setField = function (k, v) { setForm(function (f) { return Object.assign({}, f, { [k]: v }); }); setMessage(''); };
+
+  const save = async function () {
+    if (!form.name.trim()) { setError('Project name is required'); return; }
+    setSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      const payload = {
+        name: form.name.trim(),
+        projectCode: form.projectCode,
+        clientName: form.clientName,
+        location: form.location,
+        description: form.description,
+        startDate: form.startDate || null,
+        endDate: form.endDate || null,
+        status: form.status
+      };
+      const res = await fetch(BASE_URL + '/projects/' + project.id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('orarch_token') },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) { setError('Could not save the settings'); setSaving(false); return; }
+      const updated = await res.json();
+      onSaved(updated);
+      setMessage('Settings saved');
+    } catch (e) { setError('Could not save the settings'); }
+    setSaving(false);
+  };
+
+  const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: '20px 22px', marginBottom: 16 };
+  const label = { fontSize: 13, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 };
+  const input = { width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box', background: '#fff' };
+  const two = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 };
+
+  return (
+    <div style={{ paddingTop: 8, maxWidth: 820 }}>
+      <div style={card}>
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginBottom: 16 }}>Project information</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={two}>
+            <div>
+              <label style={label}>Project name</label>
+              <input value={form.name} onChange={function (e) { setField('name', e.target.value); }} style={input} />
+            </div>
+            <div>
+              <label style={label}>Project code</label>
+              <input value={form.projectCode} onChange={function (e) { setField('projectCode', e.target.value); }} style={input} />
+            </div>
+          </div>
+          <div style={two}>
+            <div>
+              <label style={label}>Client</label>
+              <input value={form.clientName} onChange={function (e) { setField('clientName', e.target.value); }} style={input} />
+            </div>
+            <div>
+              <label style={label}>Location</label>
+              <input value={form.location} onChange={function (e) { setField('location', e.target.value); }} style={input} />
+            </div>
+          </div>
+          <div style={two}>
+            <div>
+              <label style={label}>Start date</label>
+              <input type="date" value={form.startDate} onChange={function (e) { setField('startDate', e.target.value); }} style={input} />
+            </div>
+            <div>
+              <label style={label}>Expected completion</label>
+              <input type="date" value={form.endDate} onChange={function (e) { setField('endDate', e.target.value); }} style={input} />
+            </div>
+          </div>
+          <div style={{ maxWidth: 300 }}>
+            <label style={label}>Status</label>
+            <select value={form.status} onChange={function (e) { setField('status', e.target.value); }} style={input}>
+              {['ACTIVE', 'ON_HOLD', 'COMPLETED', 'CANCELLED', 'ARCHIVED'].map(function (s) { return <option key={s} value={s}>{s.replace('_', ' ')}</option>; })}
+            </select>
+          </div>
+          <div>
+            <label style={label}>Description</label>
+            <textarea rows={4} value={form.description} onChange={function (e) { setField('description', e.target.value); }} style={Object.assign({}, input, { resize: 'vertical' })} />
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 18 }}>
+          <button onClick={save} disabled={saving} style={{ padding: '10px 22px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', opacity: saving ? 0.7 : 1 }}>{saving ? 'Saving...' : 'Save changes'}</button>
+          {message && <span style={{ fontSize: 13, color: '#16a34a', fontWeight: 600 }}>{message}</span>}
+          {error && <span style={{ fontSize: 13, color: '#dc2626' }}>{error}</span>}
+        </div>
+      </div>
+
+      <div style={Object.assign({}, card, { borderColor: '#fecaca' })}>
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#b91c1c', marginBottom: 14 }}>Danger zone</div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderBottom: '1px solid #f3f4f6', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#111827' }}>Archive this project</div>
+            <div style={{ fontSize: 12, color: '#6b7280' }}>Hide it from the active list. Nothing is deleted.</div>
+          </div>
+          <button onClick={onArchive} style={{ padding: '8px 16px', border: '1.5px solid #fde68a', borderRadius: 8, background: '#fff', color: '#d97706', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{t('Archive project')}</button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#111827' }}>Delete this project</div>
+            <div style={{ fontSize: 12, color: '#6b7280' }}>This cannot be undone.</div>
+          </div>
+          <button onClick={onDelete} style={{ padding: '8px 16px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{t('Delete project')}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ProjectDetailPage() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const t = useT();
   const [showActions, setShowActions] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
@@ -1111,6 +2032,7 @@ export default function ProjectDetailPage() {
   const [project, setProject] = useState(null);
   const [docList, setDocList] = useState([]);
   const [taskList, setTaskList] = useState([]);
+  const [events, setEvents] = useState([]);
   const [activeSection, setActiveSection] = useState('overview');
   const [loading, setLoading] = useState(true);
 
@@ -1245,7 +2167,7 @@ export default function ProjectDetailPage() {
           <div onClick={() => setSidebarOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:40}} />
         )}
         {/* Dark Sidebar */}
-        <aside style={{ width: isMobile ? (sidebarOpen ? '220px' : '0') : '220px', background: '#1e2433', display: 'flex', flexDirection: 'column', flexShrink: 0, overflowY: 'auto', transition:'width 0.25s', overflow:'hidden', position: isMobile ? 'fixed' : 'relative', top: isMobile ? 0 : 'auto', left: isMobile ? 0 : 'auto', height: isMobile ? '100vh' : 'auto', zIndex: isMobile ? 50 : 'auto' }}>
+        <aside className="keep-dark" style={{ width: isMobile ? (sidebarOpen ? '220px' : '0') : '220px', background: '#1e2433', display: 'flex', flexDirection: 'column', flexShrink: 0, overflowY: 'auto', transition:'width 0.25s', overflow:'hidden', position: isMobile ? 'fixed' : 'relative', top: isMobile ? 0 : 'auto', left: isMobile ? 0 : 'auto', height: isMobile ? '100vh' : 'auto', zIndex: isMobile ? 50 : 'auto' }}>
           {/* Project label */}
           <div style={{ padding: '16px 16px 8px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
             <div style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '4px' }}>Project</div>
@@ -1287,20 +2209,20 @@ export default function ProjectDetailPage() {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '14px' }}>
               <h1 style={{ fontSize: '20px', fontWeight: 700, color: '#111827', margin: 0, textTransform: 'capitalize' }}>
-                {activeSection === 'overview' ? 'Project Overview' : activeSection === 'compterendu' ? 'Compte rendu' : activeSection.charAt(0).toUpperCase() + activeSection.slice(1)}
+                {t(activeSection === 'overview' ? 'Project Overview' : activeSection === 'compterendu' ? 'Compte rendu' : activeSection.charAt(0).toUpperCase() + activeSection.slice(1))}
               </h1>
               {activeSection === 'overview' && (
                 <div style={{ display: 'flex', gap: '10px' }}>
                   
                   <div style={{position:'relative'}} ref={actionsRef}>
                     <button onClick={()=>setShowActions(a=>!a)} style={{padding:'8px 18px',border:'none',borderRadius:'8px',background:'#2563eb',color:'#fff',fontSize:'13px',fontWeight:600,cursor:'pointer',display:'flex',alignItems:'center',gap:'6px'}}>
-                      Actions
+                      {t('Actions')}
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     {showActions && (
                       <div style={{position:'absolute',right:0,top:'calc(100% + 6px)',background:'#fff',border:'1px solid #e2e8f0',borderRadius:10,boxShadow:'0 8px 24px rgba(0,0,0,0.12)',minWidth:200,zIndex:200,overflow:'hidden'}}>
-                        <button onClick={()=>{setShowActions(false);setEditForm({});setShowEditModal(true);}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#1e293b',textAlign:'left'}}>Edit project</button>
-                        <button onClick={()=>{setShowActions(false);setNewStatus(project.status||'ACTIVE');setShowStatusModal(true);}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#1e293b',textAlign:'left'}}>Change status</button>
+                        <button onClick={()=>{setShowActions(false);setEditForm({});setShowEditModal(true);}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#1e293b',textAlign:'left'}}>{t('Edit project')}</button>
+                        <button onClick={()=>{setShowActions(false);setNewStatus(project.status||'ACTIVE');setShowStatusModal(true);}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#1e293b',textAlign:'left'}}>{t('Change status')}</button>
                         <div style={{height:1,background:'#f1f5f9'}}/>
                         <button onClick={()=>{setShowActions(false);handleArchive();}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#d97706',textAlign:'left'}}>Archive project</button>
                         <button onClick={()=>{setShowActions(false);handleDeleteProject();}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#dc2626',textAlign:'left'}}>Delete project</button>
@@ -1315,7 +2237,7 @@ export default function ProjectDetailPage() {
 
           {/* Section content */}
           {activeSection === 'overview' && (
-            <OverviewTab project={project} docCount={docList.length} taskList={taskList} onProjectUpdate={(url) => setProject(p => ({...p, imageUrl: url}))} isMobile={isMobile} />
+            <OverviewTab project={project} docCount={docList.length} taskList={taskList} events={events} onProjectUpdate={(url) => setProject(p => ({...p, imageUrl: url}))} isMobile={isMobile} />
           )}
 
           {activeSection === 'documents' && (
@@ -1375,7 +2297,37 @@ export default function ProjectDetailPage() {
             </div>
           )}
 
-          {!["overview","documents","tasks","plans"].includes(activeSection) && (
+          {activeSection === 'calendar' && (
+            <div style={{ flex:1, overflowY:'auto', padding:'0 28px 24px', background:'#f9fafb' }}>
+              <CalendarTab projectId={id} events={events} setEvents={setEvents} />
+            </div>
+          )}
+
+          {activeSection === 'compterendu' && (
+            <div style={{ flex:1, overflowY:'auto', padding:'0 28px 24px', background:'#f9fafb' }}>
+              <CompteRenduTab projectId={id} />
+            </div>
+          )}
+
+          {activeSection === 'reports' && (
+            <div style={{ flex:1, overflowY:'auto', padding:'0 28px 24px', background:'#f9fafb' }}>
+              <ReportsTab project={project} taskList={taskList} docList={docList} events={events} />
+            </div>
+          )}
+
+          {activeSection === 'team' && (
+            <div style={{ flex:1, overflowY:'auto', padding:'0 28px 24px', background:'#f9fafb' }}>
+              <TeamTab projectId={id} />
+            </div>
+          )}
+
+          {activeSection === 'settings' && project && (
+            <div style={{ flex:1, overflowY:'auto', padding:'0 28px 24px', background:'#f9fafb' }}>
+              <ProjectSettingsTab project={project} onSaved={(u) => setProject(p => ({...p, ...u}))} onArchive={handleArchive} onDelete={handleDeleteProject} />
+            </div>
+          )}
+
+          {!["overview","documents","tasks","plans","calendar","compterendu","reports","team","settings"].includes(activeSection) && (
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '12px', color: '#9ca3af' }}>
               <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="8" y="8" width="32" height="32" rx="4" stroke="#d1d5db" strokeWidth="2"/><path d="M16 24h16M16 32h10" stroke="#d1d5db" strokeWidth="2" strokeLinecap="round"/></svg>
               <div style={{ fontSize: '15px', fontWeight: 600, color: '#6b7280', textTransform: 'capitalize' }}>{activeSection} — Coming soon</div>
@@ -1384,6 +2336,7 @@ export default function ProjectDetailPage() {
           )}
         </main>
       </div>
+      <EventsLoader projectId={id} setEvents={setEvents} />
       {/* Edit Project Modal */}
       {showEditModal && (
         <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',zIndex:1000,display:'flex',alignItems:'center',justifyContent:'center'}} onClick={()=>setShowEditModal(false)}>
