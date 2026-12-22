@@ -1,3 +1,4 @@
+import { openFile, SignedImg } from '../../components/fileAccess';
 import { useT } from '../../lib/i18n';
 import { useEffect, useState, useRef } from 'react';
 
@@ -185,7 +186,7 @@ function ProjectImageUpload({ project, onUploaded }) {
         cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.10)',
       }} onClick={() => project?.imageUrl ? setLightbox(true) : fileRef.current?.click()}>
         {project?.imageUrl ? (
-          <img src={project.imageUrl} alt="project" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <SignedImg src={project.imageUrl} alt="project" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : uploading ? (
           <span style={{ fontSize: '11px', color: '#3b82f6' }}>Uploading...</span>
         ) : (
@@ -211,7 +212,7 @@ function ProjectImageUpload({ project, onUploaded }) {
       {lightbox && (
         <div onClick={() => setLightbox(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.85)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center'}}>
           <div style={{position:'relative',maxWidth:'90vw',maxHeight:'90vh'}}>
-            <img src={project.imageUrl} alt="project" style={{maxWidth:'90vw',maxHeight:'90vh',borderRadius:'12px',boxShadow:'0 20px 60px rgba(0,0,0,0.5)',objectFit:'contain'}} />
+            <SignedImg src={project.imageUrl} alt="project" style={{maxWidth:'90vw',maxHeight:'90vh',borderRadius:'12px',boxShadow:'0 20px 60px rgba(0,0,0,0.5)',objectFit:'contain'}} />
             <button onClick={() => setLightbox(false)} style={{position:'absolute',top:'-14px',right:'-14px',width:'32px',height:'32px',borderRadius:'50%',border:'none',background:'#fff',cursor:'pointer',fontSize:'16px',display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 2px 8px rgba(0,0,0,0.3)'}}>✕</button>
           </div>
         </div>
@@ -221,11 +222,12 @@ function ProjectImageUpload({ project, onUploaded }) {
   );
 }
 
-function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile, events = [] }) {
+function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile, events = [], onViewCalendar }) {
   const t = useT();
   const [weather, setWeather] = useState(null);
   const [forecast, setForecast] = useState([]);
   useEffect(function(){
+    if(!project.location) return;
     fetch('https://api.openweathermap.org/data/2.5/weather?q='+encodeURIComponent(project.location)+',RW&appid=a6cd820a8a09aa7c33cb0376b63eb083&units=metric')
       .then(function(r){ return r.json(); })
       .then(function(d){ if(d && d.main) setWeather(d); })
@@ -260,6 +262,15 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile, e
     { label: 'Pending', count: pending || 0, color: '#f59e0b' },
     { label: 'Overdue', count: overdue || 0, color: '#ef4444' },
   ];
+
+  const nextEvents = events.filter(function (e) { const s = evDate(e.startTime); return s && s >= new Date(new Date().setHours(0, 0, 0, 0)); })
+    .sort(function (a, b) { return evDate(a.startTime) - evDate(b.startTime); })
+    .slice(0, 4)
+    .map(function (e, i) {
+      const s = evDate(e.startTime);
+      const hhmm = pad2(s.getHours()) + ':' + pad2(s.getMinutes());
+      return { day: s.toLocaleDateString('en-GB', { weekday: 'short' }), date: s.getDate() + ' ' + s.toLocaleDateString('en-GB', { month: 'short' }), color: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'][i % 4], title: e.title, time: hhmm, location: e.location || '', place: e.location || '' };
+    });
 
   const statTiles = [
     { label: 'Documents', count: docCount, accent: '#2563eb',
@@ -434,17 +445,17 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile, e
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="12" rx="1.5" stroke="#6b7280" strokeWidth="1.4"/><path d="M5 1v3M11 1v3M1 7h14" stroke="#6b7280" strokeWidth="1.4" strokeLinecap="round"/></svg>
               <span style={{ fontSize: '14px', fontWeight: 700, color: '#111827' }}>Next events</span>
             </div>
-            <span style={{ fontSize: '12px', color: '#2563eb', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <span onClick={onViewCalendar} style={{ fontSize: '12px', color: '#2563eb', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
               View calendar →
             </span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
-            {[].length === 0 ? (
+            {nextEvents.length === 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: '10px' }}>
                 <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="4" y="8" width="32" height="28" rx="3" stroke="#d1d5db" strokeWidth="2"/><path d="M4 16h32M13 4v8M27 4v8" stroke="#d1d5db" strokeWidth="2" strokeLinecap="round"/></svg>
                 <div style={{ fontSize: '13px', color: '#9ca3af' }}>No upcoming events</div>
               </div>
-            ) : [].map((ev, i) => (
+            ) : nextEvents.map((ev, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '12px 0', borderBottom: i < 3 ? '1px solid #f9fafb' : 'none' }}>
                 <div style={{ width: '48px', flexShrink: 0 }}>
                   <div style={{ background: i === 0 ? '#dbeafe' : i === 1 ? '#d1fae5' : i === 2 ? '#fef3c7' : '#ede9fe', borderRadius: '6px', padding: '4px 6px', textAlign: 'center' }}>
@@ -645,7 +656,7 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
                     <div style={{width:'48px',height:'48px',background:extBg[ext]||'#f1f5f9',borderRadius:'8px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'12px',fontWeight:700,color:extColor[ext]||'#374151'}}>{ext||'FILE'}</div>
                     <div style={{fontSize:'11px',fontWeight:500,color:'#111827',wordBreak:'break-word',lineHeight:1.3}}>{doc.title||doc.fileName}</div>
                     <div style={{display:'flex',gap:'4px',marginTop:'auto'}}>
-                      {doc.fileUrl&&<button onClick={function(){ window.open(doc.fileUrl,'_blank'); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#eff6ff',color:'#2563eb',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>View</button>}
+                      {doc.fileUrl&&<button onClick={function(){ openFile(doc.fileUrl); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#eff6ff',color:'#2563eb',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>View</button>}
                       <button onClick={function(){ if(!confirm('Delete?')) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#fee2e2',color:'#dc2626',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>Del</button>
                     </div>
                   </div>
@@ -681,7 +692,7 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
                     <td style={{padding:'10px 16px',fontSize:'12px',color:'#6b7280'}}>{doc.createdAt ? new Date(doc.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'}</td>
                     <td style={{padding:'10px 16px'}}>
                       <div style={{display:'flex',gap:'6px',alignItems:'center'}}>
-                        {doc.fileUrl && <button onClick={function(e){ e.stopPropagation(); window.open(doc.fileUrl,'_blank'); }}
+                        {doc.fileUrl && <button onClick={function(e){ e.stopPropagation(); openFile(doc.fileUrl); }}
                           style={{background:'#eff6ff',border:'none',borderRadius:'4px',padding:'4px 8px',fontSize:'11px',color:'#2563eb',cursor:'pointer',fontWeight:600}}>View</button>}
                         <button onClick={function(e){ e.stopPropagation(); if(!confirm('Delete this document?')) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }}
                           style={{background:'#fee2e2',border:'none',borderRadius:'4px',padding:'4px 8px',fontSize:'11px',color:'#dc2626',cursor:'pointer',fontWeight:600}}>Delete</button>
@@ -872,11 +883,11 @@ function PlansTab({ projectId, docList, onUploadClick }) {
                 style={{background:'#fff',borderRadius:'10px',border:'1px solid #e5e7eb',overflow:'hidden',cursor:'pointer',transition:'box-shadow 0.15s'}}
                 onMouseEnter={e=>e.currentTarget.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'}
                 onMouseLeave={e=>e.currentTarget.style.boxShadow='none'}
-                onClick={()=>window.open(doc.fileUrl,'_blank')}>
+                onClick={()=>openFile(doc.fileUrl)}>
                 {/* Preview area */}
                 <div style={{height:'130px',background:isImage?'#f9fafb':'#f1f5f9',display:'flex',alignItems:'center',justifyContent:'center',borderBottom:'1px solid #f3f4f6',position:'relative'}}>
                   {isImage && doc.fileUrl ? (
-                    <img src={doc.fileUrl} alt={doc.title} style={{width:'100%',height:'100%',objectFit:'cover'}} />
+                    <SignedImg src={doc.fileUrl} alt={doc.title} style={{width:'100%',height:'100%',objectFit:'cover'}} />
                   ) : (
                     <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'8px'}}>
                       <div style={{width:'48px',height:'56px',background:extBg[ext]||'#f1f5f9',borderRadius:'6px',display:'flex',alignItems:'center',justifyContent:'center',border:`1px solid ${extColor[ext]||'#d1d5db'}33`}}>
@@ -925,7 +936,7 @@ function PlansTab({ projectId, docList, onUploadClick }) {
               {planDocs.map(doc=>{
                 const ext = getExt(doc.fileName);
                 return (
-                  <tr key={doc.id} onClick={()=>window.open(doc.fileUrl,'_blank')}
+                  <tr key={doc.id} onClick={()=>openFile(doc.fileUrl)}
                     style={{borderBottom:'1px solid #f9fafb',cursor:'pointer'}}
                     onMouseEnter={e=>e.currentTarget.style.background='#f9fafb'}
                     onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
@@ -1888,6 +1899,7 @@ function toDateInput(v) {
 }
 
 function ProjectSettingsTab({ project, onSaved, onArchive, onDelete }) {
+  const t = useT();
   const initial = function () {
     return {
       name: (project && project.name) || '',
@@ -2010,6 +2022,195 @@ function ProjectSettingsTab({ project, onSaved, onArchive, onDelete }) {
           </div>
           <button onClick={onDelete} style={{ padding: '8px 16px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{t('Delete project')}</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+const OBS_STATUSES = [
+  { value: 'OPEN', label: 'Open', bg: '#fef3c7', fg: '#b45309' },
+  { value: 'IN_PROGRESS', label: 'In progress', bg: '#dbeafe', fg: '#1d4ed8' },
+  { value: 'RESOLVED', label: 'Resolved', bg: '#dcfce7', fg: '#15803d' },
+  { value: 'CLOSED', label: 'Closed', bg: '#e5e7eb', fg: '#374151' },
+];
+const OBS_PRIORITY_COLORS = { URGENT: '#dc2626', HIGH: '#ef4444', MEDIUM: '#f59e0b', LOW: '#10b981' };
+
+function obsNorm(s) { return String(s || '').toUpperCase().replace(/[^A-Z]/g, ''); }
+function obsStatusOf(s) {
+  const n = obsNorm(s);
+  for (let i = 0; i < OBS_STATUSES.length; i++) { if (obsNorm(OBS_STATUSES[i].value) === n) return OBS_STATUSES[i]; }
+  return OBS_STATUSES[0];
+}
+
+function ObservationsTab({ projectId, onOpenDoc }) {
+  const t = useT();
+  const [list, setList] = useState([]);
+  const [docs, setDocs] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [fStatus, setFStatus] = useState('ALL');
+  const [fPriority, setFPriority] = useState('ALL');
+  const [q, setQ] = useState('');
+
+  function hdr() {
+    return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('orarch_token') };
+  }
+
+  useEffect(function () {
+    let alive = true;
+    setLoading(true);
+    const h = { Authorization: 'Bearer ' + localStorage.getItem('orarch_token') };
+    Promise.all([
+      fetch(BASE_URL + '/observations?projectId=' + projectId, { headers: h }).then(function (r) { if (!r.ok) throw new Error('obs'); return r.json(); }),
+      fetch(BASE_URL + '/documents/all', { headers: h }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+    ]).then(function (res) {
+      if (!alive) return;
+      setList(Array.isArray(res[0]) ? res[0] : []);
+      const m = {};
+      (Array.isArray(res[1]) ? res[1] : []).forEach(function (d) { m[d.id] = d.title || d.fileName || 'Document'; });
+      setDocs(m);
+      setLoading(false);
+    }).catch(function () {
+      if (!alive) return;
+      setError('Could not load observations.');
+      setLoading(false);
+    });
+    return function () { alive = false; };
+  }, [projectId]);
+
+  function isClosed(o) { const n = obsNorm(o.status); return n === 'RESOLVED' || n === 'CLOSED'; }
+  const todayStart = new Date(new Date().setHours(0, 0, 0, 0));
+  function isOverdue(o) {
+    if (!o.deadline || isClosed(o)) return false;
+    const d = new Date(String(o.deadline).slice(0, 10) + 'T00:00:00');
+    return d < todayStart;
+  }
+
+  function changeStatus(o, value) {
+    const prev = list;
+    setList(list.map(function (x) { return x.id === o.id ? Object.assign({}, x, { status: value }) : x; }));
+    fetch(BASE_URL + '/observations/' + o.id, { method: 'PUT', headers: hdr(), body: JSON.stringify(Object.assign({}, o, { status: value })) })
+      .then(function (r) { if (!r.ok) throw new Error('save'); })
+      .catch(function () { setList(prev); alert('Could not update the status.'); });
+  }
+
+  function remove(o) {
+    if (!confirm('Delete this observation?')) return;
+    fetch(BASE_URL + '/observations/' + o.id, { method: 'DELETE', headers: hdr() })
+      .then(function (r) {
+        if (!r.ok) throw new Error('delete');
+        setList(function (prev) { return prev.filter(function (x) { return x.id !== o.id; }); });
+      })
+      .catch(function () { alert('Could not delete the observation.'); });
+  }
+
+  const shown = list.filter(function (o) {
+    if (fStatus !== 'ALL' && obsNorm(o.status || 'OPEN') !== obsNorm(fStatus)) return false;
+    if (fPriority !== 'ALL' && obsNorm(o.priority) !== obsNorm(fPriority)) return false;
+    if (q.trim()) {
+      const hay = [o.title, o.description, o.responsibleCompany, o.trade, o.category, docs[o.documentId]].join(' ').toLowerCase();
+      if (hay.indexOf(q.trim().toLowerCase()) === -1) return false;
+    }
+    return true;
+  }).sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+
+  const tiles = [
+    { label: 'Total', value: list.length, color: '#2563eb' },
+    { label: 'Open', value: list.filter(function (o) { return !isClosed(o); }).length, color: '#d97706' },
+    { label: 'Overdue', value: list.filter(isOverdue).length, color: '#dc2626' },
+    { label: 'Closed', value: list.filter(isClosed).length, color: '#16a34a' },
+  ];
+
+  const box = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px' };
+  const input = { padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '13px', background: '#fff' };
+  const th = { textAlign: 'left', padding: '10px 12px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#6b7280', borderBottom: '1px solid #e5e7eb', whiteSpace: 'nowrap' };
+  const td = { padding: '10px 12px', fontSize: '13px', borderBottom: '1px solid #f3f4f6', verticalAlign: 'top' };
+
+  return (
+    <div style={{ padding: '0 32px 32px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+        {tiles.map(function (tile) {
+          return (
+            <div key={tile.label} style={Object.assign({}, box, { padding: '14px 16px' })}>
+              <div style={{ fontSize: '12px', color: '#6b7280' }}>{tile.label}</div>
+              <div style={{ fontSize: '24px', fontWeight: 700, color: tile.color }}>{loading ? '...' : tile.value}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
+        <input value={q} onChange={function (e) { setQ(e.target.value); }} placeholder={t('Search observations...')} style={Object.assign({}, input, { flex: '1 1 220px' })} />
+        <select value={fStatus} onChange={function (e) { setFStatus(e.target.value); }} style={input}>
+          <option value="ALL">All statuses</option>
+          {OBS_STATUSES.map(function (s) { return <option key={s.value} value={s.value}>{s.label}</option>; })}
+        </select>
+        <select value={fPriority} onChange={function (e) { setFPriority(e.target.value); }} style={input}>
+          <option value="ALL">All priorities</option>
+          <option value="URGENT">Urgent</option>
+          <option value="HIGH">High</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="LOW">Low</option>
+        </select>
+      </div>
+
+      <div style={Object.assign({}, box, { overflowX: 'auto' })}>
+        {loading ? (
+          <div style={{ padding: '32px', textAlign: 'center', color: '#6b7280' }}>Loading...</div>
+        ) : error ? (
+          <div style={{ padding: '32px', textAlign: 'center', color: '#dc2626' }}>{error}</div>
+        ) : shown.length === 0 ? (
+          <div style={{ padding: '40px 20px', textAlign: 'center', color: '#6b7280' }}>
+            {list.length === 0 ? t('No observations yet. Open a document and click on the plan to add one.') : 'No observations match your filters.'}
+          </div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '820px' }}>
+            <thead>
+              <tr>
+                <th style={th}>Observation</th>
+                <th style={th}>Document</th>
+                <th style={th}>Priority</th>
+                <th style={th}>Status</th>
+                <th style={th}>Responsible</th>
+                <th style={th}>Deadline</th>
+                <th style={th}></th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map(function (o) {
+                const st = obsStatusOf(o.status);
+                const pc = OBS_PRIORITY_COLORS[obsNorm(o.priority)] || '#6b7280';
+                const over = isOverdue(o);
+                return (
+                  <tr key={o.id}>
+                    <td style={td}>
+                      <div style={{ fontWeight: 600, color: '#111827' }}>{o.title}</div>
+                      {o.description ? <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>{o.description}</div> : null}
+                      <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: '2px' }}>{[o.trade, o.category, o.floor, o.apartment].filter(Boolean).join(' \u00b7 ')}</div>
+                    </td>
+                    <td style={td}>{docs[o.documentId] || '-'}</td>
+                    <td style={td}>
+                      {o.priority ? <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 600, color: pc, background: pc + '1a' }}>{o.priority}</span> : '-'}
+                    </td>
+                    <td style={td}>
+                      <select value={st.value} onChange={function (e) { changeStatus(o, e.target.value); }} style={{ padding: '4px 8px', borderRadius: '999px', border: 'none', fontSize: '12px', fontWeight: 600, background: st.bg, color: st.fg, cursor: 'pointer' }}>
+                        {OBS_STATUSES.map(function (s) { return <option key={s.value} value={s.value}>{s.label}</option>; })}
+                      </select>
+                    </td>
+                    <td style={td}>{o.responsibleCompany || '-'}</td>
+                    <td style={Object.assign({}, td, { color: over ? '#dc2626' : '#111827', fontWeight: over ? 600 : 400, whiteSpace: 'nowrap' })}>
+                      {o.deadline ? String(o.deadline).slice(0, 10) : '-'}{over ? ' (overdue)' : ''}
+                    </td>
+                    <td style={Object.assign({}, td, { whiteSpace: 'nowrap' })}>
+                      <button onClick={function () { onOpenDoc(o.documentId); }} style={{ padding: '4px 10px', border: '1px solid #d1d5db', borderRadius: '6px', background: '#fff', fontSize: '12px', cursor: 'pointer', marginRight: '6px' }}>View</button>
+                      <button onClick={function () { remove(o); }} style={{ padding: '4px 10px', border: 'none', borderRadius: '6px', background: '#fee2e2', color: '#dc2626', fontSize: '12px', cursor: 'pointer' }}>Delete</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );
@@ -2237,7 +2438,7 @@ export default function ProjectDetailPage() {
 
           {/* Section content */}
           {activeSection === 'overview' && (
-            <OverviewTab project={project} docCount={docList.length} taskList={taskList} events={events} onProjectUpdate={(url) => setProject(p => ({...p, imageUrl: url}))} isMobile={isMobile} />
+            <OverviewTab project={project} docCount={docList.length} taskList={taskList} events={events} onViewCalendar={() => setActiveSection('calendar')} onProjectUpdate={(url) => setProject(p => ({...p, imageUrl: url}))} isMobile={isMobile} />
           )}
 
           {activeSection === 'documents' && (
@@ -2315,7 +2516,10 @@ export default function ProjectDetailPage() {
             </div>
           )}
 
-          {activeSection === 'team' && (
+          {activeSection === 'observations' && (
+          <ObservationsTab projectId={id} onOpenDoc={function (docId) { router.push('/document-detail?id=' + docId + '&projectId=' + id); }} />
+        )}
+        {activeSection === 'team' && (
             <div style={{ flex:1, overflowY:'auto', padding:'0 28px 24px', background:'#f9fafb' }}>
               <TeamTab projectId={id} />
             </div>
@@ -2327,7 +2531,7 @@ export default function ProjectDetailPage() {
             </div>
           )}
 
-          {!["overview","documents","tasks","plans","calendar","compterendu","reports","team","settings"].includes(activeSection) && (
+          {!["overview","documents","tasks","plans","calendar","compterendu","reports","team","settings", "observations"].includes(activeSection) && (
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '12px', color: '#9ca3af' }}>
               <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="8" y="8" width="32" height="32" rx="4" stroke="#d1d5db" strokeWidth="2"/><path d="M16 24h16M16 32h10" stroke="#d1d5db" strokeWidth="2" strokeLinecap="round"/></svg>
               <div style={{ fontSize: '15px', fontWeight: 600, color: '#6b7280', textTransform: 'capitalize' }}>{activeSection} — Coming soon</div>

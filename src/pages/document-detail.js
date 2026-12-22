@@ -1,3 +1,4 @@
+import { openFile, SignedImg } from '../components/fileAccess';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Topbar from '../components/Topbar';
@@ -242,7 +243,7 @@ function VersionsTab({ docId, doc, user, token, BASE_URL }) {
               </div>
               <div style={{ fontSize: '11px', color: '#64748B', textAlign: 'right', flexShrink: 0 }}>
                 {v.status || '—'}
-                {v.fileUrl && <div><a href={v.fileUrl} target="_blank" rel="noreferrer" style={{ fontSize: '11px', color: '#2563EB', textDecoration: 'none' }}>⬇ Download</a></div>}
+                {v.fileUrl && <div><a href="#" onClick={e => { e.preventDefault(); openFile(v.fileUrl); }} style={{ fontSize: '11px', color: '#2563EB', textDecoration: 'none' }}>⬇ Download</a></div>}
               </div>
             </div>
           ))}
@@ -315,7 +316,7 @@ function AttachmentsTab({ docId, projectId, user, token, BASE_URL }) {
             <div style={{ fontSize: '12px', fontWeight: 600, color: '#1E293B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.fileName}</div>
             <div style={{ fontSize: '11px', color: '#94A3B8' }}>{a.uploadedByName || 'Unknown'} · {formatSize(a.fileSize)}</div>
           </div>
-          {a.fileUrl && <a href={a.fileUrl} target="_blank" rel="noreferrer" style={{ fontSize: '11px', color: '#2563EB', textDecoration: 'none', flexShrink: 0 }}>⬇</a>}
+          {a.fileUrl && <a href="#" onClick={e => { e.preventDefault(); openFile(a.fileUrl); }} style={{ fontSize: '11px', color: '#2563EB', textDecoration: 'none', flexShrink: 0 }}>⬇</a>}
           <button onClick={() => deleteAttachment(a.id)}
             style={{ background: 'none', border: 'none', color: '#DC2626', fontSize: '13px', cursor: 'pointer', flexShrink: 0 }}>✕</button>
         </div>
@@ -486,11 +487,11 @@ export default function DocumentDetailPage() {
                   style={{ background: '#F1F5F9', color: nextDoc ? '#475569' : '#CBD5E1', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 600, cursor: nextDoc ? 'pointer' : 'not-allowed' }}>
                   Next →
                 </button>
-                <button onClick={() => { if (doc?.fileUrl) window.open(doc.fileUrl, '_blank'); else alert('No file attached yet.'); }}
+                <button onClick={() => { if (doc?.fileUrl) openFile(doc.fileUrl); else alert('No file attached yet.'); }}
                   style={{ background: '#2563EB', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
                   Download
                 </button>
-                <button onClick={() => { if (doc?.fileUrl) window.open(doc.fileUrl, '_blank'); else alert('No file attached yet.'); }}
+                <button onClick={() => { if (doc?.fileUrl) openFile(doc.fileUrl); else alert('No file attached yet.'); }}
                   style={{ background: '#0EA5E9', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
                   Open in Viewer
                 </button>
@@ -501,13 +502,13 @@ export default function DocumentDetailPage() {
             <div style={{ flex: 1, overflow: 'hidden', background: '#E2E8F0' }}>
               {doc?.fileUrl ? (
                 doc?.mimeType?.includes('image') ? (
-                  <img src={doc.fileUrl} alt={doc.title} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                  <SignedImg src={doc.fileUrl} alt={doc.title} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', flexDirection: 'column', gap: '16px', background: '#E2E8F0' }}>
   <div style={{ fontSize: '64px' }}>📄</div>
   <div style={{ fontSize: '15px', fontWeight: 600, color: '#1E293B' }}>{doc?.title || doc?.fileName}</div>
   <div style={{ fontSize: '12px', color: '#64748B' }}>{doc?.documentType} · {formatSize(doc?.fileSize)}</div>
-  <button onClick={() => window.open(doc.fileUrl, '_blank')}
+  <button onClick={() => openFile(doc.fileUrl)}
     style={{ background: '#2563EB', color: '#fff', border: 'none', borderRadius: '8px', padding: '10px 24px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
     Open in Viewer ↗
   </button>

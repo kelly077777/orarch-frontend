@@ -1,3 +1,4 @@
+import ErrorBoundary from '../components/ErrorBoundary';
 import { useEffect } from 'react';
 import { AuthProvider } from '../hooks/useAuth';
 import { applyStoredTheme } from '../lib/i18n';
@@ -18,7 +19,7 @@ export default function App({ Component, pageProps }) {
 
   return (
     <AuthProvider>
-      <Component {...pageProps} />
+      <ErrorBoundary><Component {...pageProps} /></ErrorBoundary>
     </AuthProvider>
   );
 }
