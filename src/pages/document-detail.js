@@ -491,7 +491,7 @@ export default function DocumentDetailPage() {
                   style={{ background: '#2563EB', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
                   Download
                 </button>
-                <button onClick={() => { if (doc?.fileUrl) openFile(doc.fileUrl); else alert('No file attached yet.'); }}
+                <button onClick={() => { if (doc?.fileUrl) router.push('/viewer?url=' + encodeURIComponent(doc.fileUrl) + '&title=' + encodeURIComponent(doc.title || doc.fileName || '') + '&docId=' + doc.id + '&projectId=' + (doc.projectId || '')); else alert('No file attached yet.'); }}
                   style={{ background: '#0EA5E9', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
                   Open in Viewer
                 </button>
@@ -508,7 +508,7 @@ export default function DocumentDetailPage() {
   <div style={{ fontSize: '64px' }}>📄</div>
   <div style={{ fontSize: '15px', fontWeight: 600, color: '#1E293B' }}>{doc?.title || doc?.fileName}</div>
   <div style={{ fontSize: '12px', color: '#64748B' }}>{doc?.documentType} · {formatSize(doc?.fileSize)}</div>
-  <button onClick={() => openFile(doc.fileUrl)}
+  <button onClick={() => router.push('/viewer?url=' + encodeURIComponent(doc.fileUrl) + '&title=' + encodeURIComponent(doc.title || doc.fileName || '') + '&docId=' + doc.id + '&projectId=' + (doc.projectId || ''))}
     style={{ background: '#2563EB', color: '#fff', border: 'none', borderRadius: '8px', padding: '10px 24px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
     Open in Viewer ↗
   </button>
