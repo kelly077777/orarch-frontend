@@ -235,11 +235,11 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile, e
   const [forecast, setForecast] = useState([]);
   useEffect(function(){
     if(!project.location) return;
-    fetch('https://api.openweathermap.org/data/2.5/weather?q='+encodeURIComponent(project.location)+',RW&appid=a6cd820a8a09aa7c33cb0376b63eb083&units=metric')
+    fetch(process.env.NEXT_PUBLIC_API_URL+'/weather?type=current&q='+encodeURIComponent(project.location),{headers:{Authorization:'Bearer '+localStorage.getItem('orarch_token')}})
       .then(function(r){ return r.json(); })
       .then(function(d){ if(d && d.main) setWeather(d); })
       .catch(function(){});
-    fetch('https://api.openweathermap.org/data/2.5/forecast?q='+encodeURIComponent(project.location)+',RW&appid=a6cd820a8a09aa7c33cb0376b63eb083&units=metric')
+    fetch(process.env.NEXT_PUBLIC_API_URL+'/weather?type=forecast&q='+encodeURIComponent(project.location),{headers:{Authorization:'Bearer '+localStorage.getItem('orarch_token')}})
       .then(function(r){ return r.json(); })
       .then(function(d){
         if(!d || !d.list) return;
