@@ -24,6 +24,7 @@ function UserModal({ user: editUser, onClose, onSaved }) {
     lastName: editUser?.lastName || '',
     email: editUser?.email || '',
 
+    password: '',
     role: editUser?.role || 'VIEWER',
   });
   const [loading, setLoading] = useState(false);
@@ -31,6 +32,7 @@ function UserModal({ user: editUser, onClose, onSaved }) {
 
   const handleSave = async () => {
     if (!form.firstName || !form.email) { setError('Name and email are required'); return; }
+    if (!editUser && (!form.password || form.password.length < 8)) { setError('Password must be at least 8 characters'); return; }
     setLoading(true); setError('');
     try {
       if (editUser) {
@@ -40,6 +42,7 @@ function UserModal({ user: editUser, onClose, onSaved }) {
     firstName: form.firstName,
     lastName: form.lastName,
     email: form.email,
+    password: form.password,
     role: form.role,
   });
 }
@@ -72,6 +75,11 @@ function UserModal({ user: editUser, onClose, onSaved }) {
             <div style={{ marginBottom:'12px' }}>
               <label style={{ fontSize:'12px', fontWeight:600, color:'#475569', display:'block', marginBottom:'4px' }}>Email</label>
               <input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="john@company.com"
+                style={{ width:'100%', border:'1px solid #E2E8F0', borderRadius:'8px', padding:'8px 12px', fontSize:'13px', outline:'none', boxSizing:'border-box' }} />
+            </div>
+            <div style={{ marginBottom:'12px' }}>
+              <label style={{ fontSize:'12px', fontWeight:600, color:'#475569', display:'block', marginBottom:'4px' }}>Temporary password (min 8 characters)</label>
+              <input type="text" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} placeholder="Share it with the user securely"
                 style={{ width:'100%', border:'1px solid #E2E8F0', borderRadius:'8px', padding:'8px 12px', fontSize:'13px', outline:'none', boxSizing:'border-box' }} />
             </div>
             

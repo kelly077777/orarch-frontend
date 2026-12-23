@@ -29,7 +29,7 @@ export const auth = {
   login: (email, password) => request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   register: (body) => request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   me: () => request('/auth/me'),
-  invite: (body) => request('/auth/invite', { method: 'POST', body: JSON.stringify(body) }),
+  invite: (body) => request('/users/invite', { method: 'POST', body: JSON.stringify(body) }),
 };
 export const projects = {
   list: () => request('/projects'),

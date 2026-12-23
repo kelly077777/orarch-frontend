@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useAuth } from '../hooks/useAuth';
 import { projects } from '../lib/api';
 import Topbar from '../components/Topbar';
+import Sidebar from '../components/Sidebar';
 
 function IconGrid() {
   return (
@@ -363,6 +364,7 @@ export default function ProjectsPage() {
       <Topbar hideSearch />
       {showModal && <NewProjectModal onClose={() => setShowModal(false)} onCreated={handleCreated} />}
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        <Sidebar />
         <main style={{ flex: 1, background: '#F8FAFC', overflowY: 'auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 28px', borderBottom: '1px solid #E2E8F0', background: '#fff' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
