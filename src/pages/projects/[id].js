@@ -15,6 +15,7 @@ function useIsMobile() {
 }
 import { useRouter } from 'next/router';
 import { useAuth } from '../../hooks/useAuth';
+import { usePerms } from '../../lib/perms';
 import { projects, documents, approvals, notifications, folders as foldersApi, documentTypes as docTypesApi } from '../../lib/api';
 import Topbar from '../../components/Topbar';
 
@@ -522,6 +523,7 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile, e
 
 // ── Documents Tab ─────────────────────────────────────────────────────────────
 function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
+  const perms = usePerms();
   const [selectedFolder, setSelectedFolder] = useState(null);
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
@@ -590,10 +592,10 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
               style={{background:'none',border:'none',cursor:'pointer',padding:'1px 4px',color:'#9ca3af',fontSize:'14px',lineHeight:1,borderRadius:'3px'}}>⋯</button>
             {openMenu===folder.id&&(
               <div style={{position:'absolute',right:0,top:'100%',background:'#fff',border:'1px solid #e5e7eb',borderRadius:'6px',boxShadow:'0 4px 12px rgba(0,0,0,0.1)',zIndex:100,minWidth:'130px',padding:'4px 0'}}>
-                <button onClick={function(e){ e.stopPropagation(); setParentForNew(folder.id); setShowNewFolder(true); setOpenMenu(null); }}
+                {perms.canWrite && <button onClick={function(e){ e.stopPropagation(); setParentForNew(folder.id); setShowNewFolder(true); setOpenMenu(null); }}
                   style={{display:'flex',alignItems:'center',gap:'8px',width:'100%',padding:'7px 12px',border:'none',background:'none',cursor:'pointer',fontSize:'12px',color:'#374151',textAlign:'left'}}>
                   <span style={{color:'#6b7280'}}>+</span> Add subfolder
-                </button>
+                </button>}
                 <button onClick={function(e){ e.stopPropagation(); deleteFolder(folder.id); setOpenMenu(null); }}
                   style={{display:'flex',alignItems:'center',gap:'8px',width:'100%',padding:'7px 12px',border:'none',background:'none',cursor:'pointer',fontSize:'12px',color:'#dc2626',textAlign:'left'}}>
                   <span>×</span> Delete folder
@@ -618,8 +620,8 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
       <div style={{width:'220px',background:'#fff',borderRight:'1px solid #e5e7eb',display:'flex',flexDirection:'column',flexShrink:0}}>
         <div style={{padding:'12px',borderBottom:'1px solid #f3f4f6',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <span style={{fontSize:'11px',fontWeight:700,color:'#374151',textTransform:'uppercase',letterSpacing:'0.5px'}}>Folders</span>
-          <button onClick={function(){ setParentForNew(null); setShowNewFolder(true); }}
-            style={{background:'#eff6ff',border:'none',borderRadius:'5px',padding:'3px 8px',fontSize:'11px',color:'#2563eb',cursor:'pointer',fontWeight:600}}>+ New</button>
+          {perms.canWrite && <button onClick={function(){ setParentForNew(null); setShowNewFolder(true); }}
+            style={{background:'#eff6ff',border:'none',borderRadius:'5px',padding:'3px 8px',fontSize:'11px',color:'#2563eb',cursor:'pointer',fontWeight:600}}>+ New</button>}
         </div>
         
         <div style={{flex:1,overflowY:'auto'}}>
@@ -642,8 +644,8 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
             <button onClick={function(){ setViewMode('grid'); }} title='Grid view'
               style={{padding:'5px 10px',border:'none',background:viewMode==='grid'?'#2563eb':'#fff',color:viewMode==='grid'?'#fff':'#6b7280',cursor:'pointer',fontSize:'13px'}}>&#9638;</button>
           </div>
-          <button onClick={function(){ setShowUploadDoc(true); }}
-            style={{padding:'6px 14px',border:'none',borderRadius:'6px',background:'#2563eb',color:'#fff',fontSize:'12px',fontWeight:600,cursor:'pointer',flexShrink:0}}>+ Upload</button>
+          {perms.canWrite && <button onClick={function(){ setShowUploadDoc(true); }}
+            style={{padding:'6px 14px',border:'none',borderRadius:'6px',background:'#2563eb',color:'#fff',fontSize:'12px',fontWeight:600,cursor:'pointer',flexShrink:0}}>+ Upload</button>}
         </div>
         {showUploadDoc && (
           <UploadDocumentModal projectId={projectId} folderId={selectedFolder ? selectedFolder.id : null}
@@ -663,7 +665,7 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
                     <div style={{fontSize:'11px',fontWeight:500,color:'#111827',wordBreak:'break-word',lineHeight:1.3}}>{doc.title||doc.fileName}</div>
                     <div style={{display:'flex',gap:'4px',marginTop:'auto'}}>
                       <button onClick={function(){ window.location.href='/document-detail/?id='+doc.id+'&projectId='+doc.projectId; }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#f1f5f9',color:'#374151',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>Details</button>{doc.fileUrl&&<button onClick={function(){ openFile(doc.fileUrl); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#eff6ff',color:'#2563eb',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>View</button>}
-                      <button onClick={function(){ if(!confirm('Delete?')) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#fee2e2',color:'#dc2626',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>Del</button>
+                      {perms.canDelete && <button onClick={function(){ if(!confirm('Delete?')) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#fee2e2',color:'#dc2626',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>Del</button>}
                     </div>
                   </div>
                 );
@@ -700,8 +702,8 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
                       <div style={{display:'flex',gap:'6px',alignItems:'center'}}>
                         <button onClick={function(e){ e.stopPropagation(); window.location.href='/document-detail/?id='+doc.id+'&projectId='+doc.projectId; }} style={{background:'#f1f5f9',border:'none',borderRadius:'4px',padding:'4px 8px',fontSize:'11px',color:'#374151',cursor:'pointer',fontWeight:600}}>Details</button>{doc.fileUrl && <button onClick={function(e){ e.stopPropagation(); openFile(doc.fileUrl); }}
                           style={{background:'#eff6ff',border:'none',borderRadius:'4px',padding:'4px 8px',fontSize:'11px',color:'#2563eb',cursor:'pointer',fontWeight:600}}>View</button>}
-                        <button onClick={function(e){ e.stopPropagation(); if(!confirm('Delete this document?')) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }}
-                          style={{background:'#fee2e2',border:'none',borderRadius:'4px',padding:'4px 8px',fontSize:'11px',color:'#dc2626',cursor:'pointer',fontWeight:600}}>Delete</button>
+                        {perms.canDelete && <button onClick={function(e){ e.stopPropagation(); if(!confirm('Delete this document?')) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }}
+                          style={{background:'#fee2e2',border:'none',borderRadius:'4px',padding:'4px 8px',fontSize:'11px',color:'#dc2626',cursor:'pointer',fontWeight:600}}>Delete</button>}
                       </div>
                     </td>
                   </tr>
@@ -836,6 +838,7 @@ const planStatusBg    = { APPROVED:'#dcfce7', PENDING:'#fef9c3', REJECTED:'#fee2
 const planStatusColor = { APPROVED:'#15803d', PENDING:'#a16207', REJECTED:'#dc2626', DRAFT:'#64748b', IN_REVIEW:'#7c3aed' };
 
 function PlansTab({ projectId, docList, onUploadClick }) {
+  const perms = usePerms();
   const [discipline, setDiscipline] = useState('All');
   const [search, setSearch] = useState('');
   const [view, setView] = useState('grid');
@@ -917,7 +920,7 @@ function PlansTab({ projectId, docList, onUploadClick }) {
             );
           })}
           {/* Upload card */}
-          <div onClick={onUploadClick}
+          {perms.canWrite && <div onClick={onUploadClick}
             style={{background:'#fff',borderRadius:'10px',border:'2px dashed #d1d5db',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'8px',cursor:'pointer',minHeight:'180px',transition:'border-color 0.15s'}}
             onMouseEnter={e=>e.currentTarget.style.borderColor='#2563eb'}
             onMouseLeave={e=>e.currentTarget.style.borderColor='#d1d5db'}>
@@ -925,7 +928,7 @@ function PlansTab({ projectId, docList, onUploadClick }) {
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#2563eb" strokeWidth="2" strokeLinecap="round"/></svg>
             </div>
             <span style={{fontSize:'12px',fontWeight:600,color:'#2563eb'}}>Upload Plan</span>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -1041,6 +1044,7 @@ function NewTaskModal({ projectId, onClose, onCreated }) {
 }
 
 function TasksTab({ projectId, taskList, setTaskList }) {
+  const perms = usePerms();
   const [showNew, setShowNew] = useState(false);
   const [filterStatus, setFilterStatus] = useState('All');
   const [search, setSearch] = useState('');
@@ -1077,7 +1081,7 @@ function TasksTab({ projectId, taskList, setTaskList }) {
             {s}{s!=='All'&&statusCounts[s]>0?` (${statusCounts[s]})`:''}
           </button>
         ))}
-        <button onClick={()=>setShowNew(true)} style={{marginLeft:'auto',padding:'8px 18px',border:'none',borderRadius:'8px',background:'#2563eb',color:'#fff',fontSize:'13px',fontWeight:600,cursor:'pointer'}}>+ New Task</button>
+        {perms.canWrite && <button onClick={()=>setShowNew(true)} style={{marginLeft:'auto',padding:'8px 18px',border:'none',borderRadius:'8px',background:'#2563eb',color:'#fff',fontSize:'13px',fontWeight:600,cursor:'pointer'}}>+ New Task</button>}
       </div>
       <div style={{background:'#fff',borderRadius:'10px',border:'1px solid #e5e7eb',overflow:'hidden'}}>
         <table style={{width:'100%',borderCollapse:'collapse'}}>
@@ -1108,7 +1112,7 @@ function TasksTab({ projectId, taskList, setTaskList }) {
                 <td style={{padding:'12px 16px',fontSize:'13px',color:'#374151'}}>{task.assigneeName||<span style={{color:'#9ca3af'}}>—</span>}</td>
                 <td style={{padding:'12px 16px',fontSize:'12px',color:'#6b7280'}}>{task.dueDate?new Date(task.dueDate).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):<span style={{color:'#9ca3af'}}>—</span>}</td>
                 <td style={{padding:'12px 16px'}}>
-                  <button onClick={()=>deleteTask(task.id)} style={{background:'none',border:'none',cursor:'pointer',color:'#ef4444',fontSize:'13px',padding:'4px 8px',borderRadius:'4px'}} title="Delete">🗑</button>
+                  {perms.canDelete && <button onClick={()=>deleteTask(task.id)} style={{background:'none',border:'none',cursor:'pointer',color:'#ef4444',fontSize:'13px',padding:'4px 8px',borderRadius:'4px'}} title="Delete">🗑</button>}
                 </td>
               </tr>
             ))}
@@ -1144,6 +1148,7 @@ function sameDay(a, b) {
 }
 
 function CalendarTab({ projectId, events, setEvents }) {
+  const perms = usePerms();
   const [month, setMonth] = useState(function () { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({ title: '', description: '', location: '', startTime: '', endTime: '' });
@@ -1230,7 +1235,7 @@ function CalendarTab({ projectId, events, setEvents }) {
           <button style={navBtn} onClick={function () { setMonth(new Date(year, m + 1, 1)); }}>&rsaquo;</button>
           <button style={Object.assign({}, navBtn, { width: 'auto', padding: '0 12px', fontSize: 13, fontWeight: 600 })} onClick={function () { setMonth(new Date(today.getFullYear(), today.getMonth(), 1)); }}>Today</button>
         </div>
-        <button onClick={function () { openNew(new Date()); }} style={{ padding: '9px 18px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>+ New event</button>
+        {perms.canWrite && <button onClick={function () { openNew(new Date()); }} style={{ padding: '9px 18px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>+ New event</button>}
       </div>
 
       <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, overflow: 'hidden' }}>
@@ -1245,7 +1250,7 @@ function CalendarTab({ projectId, events, setEvents }) {
             const list = eventsOn(day);
             const isToday = sameDay(day, today);
             return (
-              <div key={i} onClick={function () { openNew(day); }} style={{ minHeight: 96, padding: 6, borderRight: '1px solid #f3f4f6', borderBottom: '1px solid #f3f4f6', cursor: 'pointer', background: '#fff' }}>
+              <div key={i} onClick={function () { if (perms.canWrite) openNew(day); }} style={{ minHeight: 96, padding: 6, borderRight: '1px solid #f3f4f6', borderBottom: '1px solid #f3f4f6', cursor: 'pointer', background: '#fff' }}>
                 <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, width: 22, height: 22, lineHeight: '22px', textAlign: 'center', borderRadius: '50%', background: isToday ? '#2563eb' : 'transparent', color: isToday ? '#fff' : '#374151' }}>{day.getDate()}</div>
                 {list.slice(0, 3).map(function (ev) {
                   const s = evDate(ev.startTime);
@@ -1314,7 +1319,7 @@ function CalendarTab({ projectId, events, setEvents }) {
             </div>
             {error && <div style={{ color: '#dc2626', fontSize: 13, marginTop: 10 }}>{error}</div>}
             <div style={{ display: 'flex', gap: 10, marginTop: 22, alignItems: 'center' }}>
-              {modal.id && <button onClick={remove} style={{ padding: '10px 16px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Delete</button>}
+              {modal.id && perms.canDelete && <button onClick={remove} style={{ padding: '10px 16px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Delete</button>}
               <div style={{ flex: 1 }} />
               <button onClick={function () { setModal(null); }} style={{ padding: '10px 20px', border: '1.5px solid #e2e8f0', borderRadius: 8, background: '#fff', color: '#64748b', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Cancel</button>
               <button onClick={save} disabled={saving} style={{ padding: '10px 20px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: 14, opacity: saving ? 0.7 : 1 }}>{saving ? 'Saving...' : 'Save'}</button>
@@ -1366,6 +1371,7 @@ function printReport(r, items) {
 }
 
 function CompteRenduTab({ projectId }) {
+  const perms = usePerms();
   const emptyForm = function () {
     return { title: '', meetingDate: toLocalInput(new Date()), location: '', attendees: '', notes: '', nextMeeting: '', actionItems: [] };
   };
@@ -1469,7 +1475,7 @@ function CompteRenduTab({ projectId }) {
     <div style={{ paddingTop: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div style={{ fontSize: 14, color: '#6b7280' }}>{reports.length + (reports.length === 1 ? ' report' : ' reports')}</div>
-        <button onClick={openNew} style={{ padding: '9px 18px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>+ New compte rendu</button>
+        {perms.canWrite && <button onClick={openNew} style={{ padding: '9px 18px', border: 'none', borderRadius: 8, background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>+ New compte rendu</button>}
       </div>
 
       {loading ? (
@@ -1557,7 +1563,7 @@ function CompteRenduTab({ projectId }) {
             </div>
             {error && <div style={{ color: '#dc2626', fontSize: 13, marginTop: 10 }}>{error}</div>}
             <div style={{ display: 'flex', gap: 10, marginTop: 22, alignItems: 'center' }}>
-              {modal.id && <button onClick={remove} style={{ padding: '10px 16px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Delete</button>}
+              {modal.id && perms.canDelete && <button onClick={remove} style={{ padding: '10px 16px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Delete</button>}
               <button onClick={function () { printReport(form, form.actionItems.filter(function (it) { return it.task && it.task.trim(); })); }} style={{ padding: '10px 16px', border: '1.5px solid #e2e8f0', borderRadius: 8, background: '#fff', color: '#374151', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Print / PDF</button>
               <div style={{ flex: 1 }} />
               <button onClick={function () { setModal(null); }} style={{ padding: '10px 20px', border: '1.5px solid #e2e8f0', borderRadius: 8, background: '#fff', color: '#64748b', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>Cancel</button>
@@ -1905,6 +1911,7 @@ function toDateInput(v) {
 }
 
 function ProjectSettingsTab({ project, onSaved, onArchive, onDelete }) {
+  const perms = usePerms();
   const t = useT();
   const initial = function () {
     return {
@@ -2026,7 +2033,7 @@ function ProjectSettingsTab({ project, onSaved, onArchive, onDelete }) {
             <div style={{ fontSize: 14, fontWeight: 600, color: '#111827' }}>Delete this project</div>
             <div style={{ fontSize: 12, color: '#6b7280' }}>This cannot be undone.</div>
           </div>
-          <button onClick={onDelete} style={{ padding: '8px 16px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{t('Delete project')}</button>
+          {perms.isAdmin && <button onClick={onDelete} style={{ padding: '8px 16px', border: '1.5px solid #fecaca', borderRadius: 8, background: '#fff', color: '#dc2626', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{t('Delete project')}</button>}
         </div>
       </div>
     </div>
@@ -2049,6 +2056,7 @@ function obsStatusOf(s) {
 }
 
 function ObservationsTab({ projectId, onOpenDoc }) {
+  const perms = usePerms();
   const t = useT();
   const [list, setList] = useState([]);
   const [docs, setDocs] = useState({});
@@ -2209,7 +2217,7 @@ function ObservationsTab({ projectId, onOpenDoc }) {
                     </td>
                     <td style={Object.assign({}, td, { whiteSpace: 'nowrap' })}>
                       <button onClick={function () { onOpenDoc(o.documentId); }} style={{ padding: '4px 10px', border: '1px solid #d1d5db', borderRadius: '6px', background: '#fff', fontSize: '12px', cursor: 'pointer', marginRight: '6px' }}>View</button>
-                      <button onClick={function () { remove(o); }} style={{ padding: '4px 10px', border: 'none', borderRadius: '6px', background: '#fee2e2', color: '#dc2626', fontSize: '12px', cursor: 'pointer' }}>Delete</button>
+                      {perms.canDelete && <button onClick={function () { remove(o); }} style={{ padding: '4px 10px', border: 'none', borderRadius: '6px', background: '#fee2e2', color: '#dc2626', fontSize: '12px', cursor: 'pointer' }}>Delete</button>}
                     </td>
                   </tr>
                 );
@@ -2223,6 +2231,7 @@ function ObservationsTab({ projectId, onOpenDoc }) {
 }
 
 export default function ProjectDetailPage() {
+  const perms = usePerms();
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const t = useT();
@@ -2428,11 +2437,11 @@ export default function ProjectDetailPage() {
                     </button>
                     {showActions && (
                       <div style={{position:'absolute',right:0,top:'calc(100% + 6px)',background:'#fff',border:'1px solid #e2e8f0',borderRadius:10,boxShadow:'0 8px 24px rgba(0,0,0,0.12)',minWidth:200,zIndex:200,overflow:'hidden'}}>
-                        <button onClick={()=>{setShowActions(false);setEditForm({});setShowEditModal(true);}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#1e293b',textAlign:'left'}}>{t('Edit project')}</button>
+                        {perms.canManage && <button onClick={()=>{setShowActions(false);setEditForm({});setShowEditModal(true);}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#1e293b',textAlign:'left'}}>{t('Edit project')}</button>}
                         <button onClick={()=>{setShowActions(false);setNewStatus(project.status||'ACTIVE');setShowStatusModal(true);}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#1e293b',textAlign:'left'}}>{t('Change status')}</button>
                         <div style={{height:1,background:'#f1f5f9'}}/>
                         <button onClick={()=>{setShowActions(false);handleArchive();}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#d97706',textAlign:'left'}}>Archive project</button>
-                        <button onClick={()=>{setShowActions(false);handleDeleteProject();}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#dc2626',textAlign:'left'}}>Delete project</button>
+                        {perms.isAdmin && <button onClick={()=>{setShowActions(false);handleDeleteProject();}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'11px 16px',background:'none',border:'none',cursor:'pointer',fontSize:14,color:'#dc2626',textAlign:'left'}}>Delete project</button>}
                       </div>
                     )}
                   </div>
