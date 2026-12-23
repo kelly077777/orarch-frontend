@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useAuth } from '../hooks/useAuth';
 import { projects } from '../lib/api';
 import Topbar from '../components/Topbar';
+import { SignedImg } from '../components/fileAccess';
 import Sidebar from '../components/Sidebar';
 
 function IconGrid() {
@@ -154,27 +155,30 @@ function ProjectCard({ project, index, onClick }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        background: '#fff', border: '1px solid #E2E8F0', borderRadius: '10px',
+        background: '#fff', border: '1px solid #E2E8F0', borderRadius: '12px',
         overflow: 'hidden', cursor: 'pointer',
-        boxShadow: hovered ? '0 4px 20px rgba(0,0,0,0.08)' : 'none', transition: 'box-shadow 0.2s',
+        boxShadow: hovered ? '0 8px 24px rgba(15,23,42,0.10)' : '0 1px 2px rgba(15,23,42,0.04)',
+        transform: hovered ? 'translateY(-2px)' : 'none',
+        transition: 'box-shadow 0.2s, transform 0.2s',
       }}>
-      <div style={{ padding: '16px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
-          <div style={{ fontSize: '14px', fontWeight: 700, color: '#1E293B' }}>{project.name}</div>
-          <span style={{ background: statusBg[project.status]||'#F1F5F9', color: statusColor[project.status]||'#64748B', fontSize: '10px', fontWeight: 600, padding: '2px 8px', borderRadius: '20px' }}>
-            {(project.status||'').replace('_',' ')}
-          </span>
-        </div>
-        <div style={{ fontSize: '12px', color: '#94A3B8', marginBottom: '8px' }}>
+      <div style={{ height: '110px', position: 'relative', background: color + '26', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        {project.imageUrl ? (
+          <SignedImg src={project.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        ) : (
+          <span style={{ fontSize: '38px', fontWeight: 700, color: color }}>{(project.name || '?').charAt(0).toUpperCase()}</span>
+        )}
+        <span style={{ position: 'absolute', top: '10px', right: '10px', background: statusBg[project.status]||'#F1F5F9', color: statusColor[project.status]||'#64748B', fontSize: '10px', fontWeight: 600, padding: '3px 9px', borderRadius: '20px' }}>
+          {(project.status||'').replace('_',' ')}
+        </span>
+      </div>
+      <div style={{ padding: '14px 16px' }}>
+        <div style={{ fontSize: '15px', fontWeight: 700, color: '#1E293B', marginBottom: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{project.name}</div>
+        <div style={{ fontSize: '12px', color: '#64748B', marginBottom: '10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {project.clientName || 'No client'} {'\u00b7'} {project.location || 'No location'}
         </div>
-        {project.projectCode && (
-          <div style={{ fontSize: '11px', color: '#64748B', background: '#F8FAFC', padding: '4px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '8px' }}>
-            {project.projectCode}
-          </div>
-        )}
-        <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '10px', fontSize: '11px', color: '#94A3B8' }}>
-          Created {formatDate(project.createdAt)}
+        <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: '#94A3B8' }}>
+          <span>{project.projectCode ? 'Code ' + project.projectCode : ''}</span>
+          <span>Created {formatDate(project.createdAt)}</span>
         </div>
       </div>
     </div>
@@ -324,6 +328,7 @@ export default function ProjectsPage() {
   const [loading, setLoading]         = useState(false);
   const [search, setSearch]           = useState('');
   const [view, setView]               = useState('grid');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [showModal, setShowModal]     = useState(false);
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
@@ -348,10 +353,13 @@ export default function ProjectsPage() {
     setProjectList(prev => [newProject, ...prev]);
     router.push(`/projects/${newProject.id}`);
   };
+  const statusCount = (k) => k === 'ALL' ? projectList.length : projectList.filter(p => p.status === k).length;
   const filtered = projectList.filter(p =>
-    !search ||
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    (p.clientName || '').toLowerCase().includes(search.toLowerCase())
+    (statusFilter === 'ALL' || p.status === statusFilter) && (
+      !search ||
+      p.name.toLowerCase().includes(search.toLowerCase()) ||
+      (p.clientName || '').toLowerCase().includes(search.toLowerCase())
+    )
   );
   if (authLoading) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Arial,sans-serif', color: '#94A3B8' }}>
@@ -393,6 +401,19 @@ export default function ProjectsPage() {
             </div>
           </div>
           <div style={{ padding: '24px 28px' }}>
+            <div style={{ marginBottom: '18px' }}>
+              <div style={{ fontSize: '22px', fontWeight: 700, color: '#1E293B' }}>Projects</div>
+              <div style={{ fontSize: '13px', color: '#94A3B8', marginTop: '2px' }}>{projectList.length} {projectList.length === 1 ? 'project' : 'projects'} in your organization</div>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
+              {[['ALL','All'],['ACTIVE','Active'],['ON_HOLD','On hold'],['COMPLETED','Completed'],['ARCHIVED','Archived']].map(([key, label]) => (
+                <button key={key} onClick={() => setStatusFilter(key)}
+                  style={{ padding: '6px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', border: statusFilter === key ? '1px solid #1E293B' : '1px solid #E2E8F0', background: statusFilter === key ? '#1E293B' : '#fff', color: statusFilter === key ? '#fff' : '#64748B' }}>
+                  {label} {statusCount(key)}
+                </button>
+              ))}
+            </div>
+            
             {loading ? (
               <div style={{ textAlign: 'center', padding: '60px', color: '#94A3B8' }}>Loading projects...</div>
             ) : filtered.length === 0 ? (
@@ -416,7 +437,7 @@ export default function ProjectsPage() {
                 ))}
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 300px))', gap: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '16px' }}>
                 {filtered.map((p, i) => (
                   <ProjectCard key={p.id} project={p} index={i} onClick={() => handleSelect(p)} />
                 ))}
