@@ -1,4 +1,5 @@
 import { openFile, SignedImg } from '../../components/fileAccess';
+import { ApprovalsView } from '../approvals';
 import { useT } from '../../lib/i18n';
 import { useEffect, useState, useRef } from 'react';
 
@@ -71,6 +72,11 @@ const NAV_ITEMS = [
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
       <rect x="2" y="4" width="14" height="12" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
       <path d="M6 2v3M12 2v3M2 8h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  )},
+  { key:'approvals', label:'Approvals', icon: (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+      <path d="M4 9.5l3.2 3.2L14 5.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   )},
   { key:'compterendu', label:'Compte rendu', icon: (
@@ -2504,6 +2510,12 @@ export default function ProjectDetailPage() {
             </div>
           )}
 
+          {activeSection === 'approvals' && (
+            <div style={{ flex:1, overflowY:'auto', padding:'24px 28px', background:'#f9fafb' }}>
+              <ApprovalsView projectId={id} embedded />
+            </div>
+          )}
+
           {activeSection === 'compterendu' && (
             <div style={{ flex:1, overflowY:'auto', padding:'0 28px 24px', background:'#f9fafb' }}>
               <CompteRenduTab projectId={id} />
@@ -2531,7 +2543,7 @@ export default function ProjectDetailPage() {
             </div>
           )}
 
-          {!["overview","documents","tasks","plans","calendar","compterendu","reports","team","settings", "observations"].includes(activeSection) && (
+          {!["overview","documents","tasks","plans","calendar","compterendu","approvals","reports","team","settings", "observations"].includes(activeSection) && (
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '12px', color: '#9ca3af' }}>
               <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="8" y="8" width="32" height="32" rx="4" stroke="#d1d5db" strokeWidth="2"/><path d="M16 24h16M16 32h10" stroke="#d1d5db" strokeWidth="2" strokeLinecap="round"/></svg>
               <div style={{ fontSize: '15px', fontWeight: 600, color: '#6b7280', textTransform: 'capitalize' }}>{activeSection} — Coming soon</div>

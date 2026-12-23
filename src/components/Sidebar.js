@@ -46,6 +46,7 @@ export default function Sidebar({ activeFolder, onFolderClick, projectId, organi
     setFolderList(prev => prev.filter(f => f.id !== id));
   };
 
+  if (!projectId) return null;
   return (
     <aside style={{ width: collapsed ? '56px' : '220px', background: '#1E293B', borderRight: '1px solid #0F172A', flexShrink: 0, display: 'flex', flexDirection: 'column', transition: 'width 0.2s ease', overflow: 'hidden' }}>
       

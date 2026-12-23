@@ -77,7 +77,7 @@ function DecisionModal({ approval, onClose, onDecided }) {
   );
 }
 
-export default function ApprovalsPage() {
+export function ApprovalsView({ projectId = null, embedded = false }) {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
@@ -94,12 +94,12 @@ export default function ApprovalsPage() {
 
   useEffect(() => {
     if (user) loadApprovals();
-  }, [user]);
+  }, [user, projectId]);
 
   const loadApprovals = async () => {
     setLoading(true);
     try {
-      const data = await approvals.list();
+      const data = await approvals.list(projectId || undefined);
       const list = Array.isArray(data) ? data : [];
       setApprovalList(list);
       const uniqueDocIds = [...new Set(list.map(a => a.documentId).filter(Boolean))];
@@ -127,12 +127,12 @@ export default function ApprovalsPage() {
   if (!user) return null;
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100vh', fontFamily:'Arial,sans-serif' }}>
-      <Topbar />
+    <div style={embedded ? { fontFamily:'Arial,sans-serif' } : { display:'flex', flexDirection:'column', height:'100vh', fontFamily:'Arial,sans-serif' }}>
+      {!embedded && <Topbar />}
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
         <Sidebar />
-        <main style={{ flex:1, background:'#F8FAFC', padding:'24px', overflowY:'auto' }}>
-          <div style={{ marginBottom:'20px' }}>
+        <main style={embedded ? { flex:1, padding:'0' } : { flex:1, background:'#F8FAFC', padding:'24px', overflowY:'auto' }}>
+          <div style={{ marginBottom:'20px', display: embedded ? 'none' : 'block' }}>
             <h1 style={{ fontSize:'20px', fontWeight:700, color:'#1E293B', margin:0 }}>Approvals</h1>
             <p style={{ fontSize:'13px', color:'#94A3B8', margin:'4px 0 0' }}>Review and approve construction documents</p>
           </div>
@@ -224,4 +224,8 @@ export default function ApprovalsPage() {
       )}
     </div>
   );
+}
+
+export default function ApprovalsPage() {
+  return <ApprovalsView />;
 }
