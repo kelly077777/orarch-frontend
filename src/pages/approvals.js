@@ -4,6 +4,9 @@ import { useAuth } from '../hooks/useAuth';
 import { approvals, documents } from '../lib/api';
 import Topbar from '../components/Topbar';
 import Sidebar from '../components/Sidebar';
+import { usePerms } from '../lib/perms';
+import { openFile } from '../components/fileAccess';
+import UploadApprovalModal from '../components/UploadApprovalModal';
 
 const statusBg    = { APPROVED:'#DCFCE7', PENDING:'#FEF9C3', REJECTED:'#FEE2E2', IN_PROGRESS:'#EDE9FE', CANCELLED:'#F1F5F9' };
 const statusColor = { APPROVED:'#15803D', PENDING:'#A16207', REJECTED:'#DC2626', IN_PROGRESS:'#7C3AED', CANCELLED:'#64748B' };
@@ -80,6 +83,7 @@ function DecisionModal({ approval, onClose, onDecided }) {
 export function ApprovalsView({ projectId = null, embedded = false }) {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  const perms = usePerms();
 
   const [approvalList, setApprovalList] = useState([]);
   const [docMap, setDocMap]             = useState({});
@@ -87,6 +91,7 @@ export function ApprovalsView({ projectId = null, embedded = false }) {
   const [loading, setLoading]           = useState(false);
   const [selectedApproval, setSelected] = useState(null);
   const [showDecision, setShowDecision] = useState(null);
+  const [showUpload, setShowUpload] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
@@ -130,12 +135,21 @@ export function ApprovalsView({ projectId = null, embedded = false }) {
     <div style={embedded ? { fontFamily:'Arial,sans-serif' } : { display:'flex', flexDirection:'column', height:'100vh', fontFamily:'Arial,sans-serif' }}>
       {!embedded && <Topbar />}
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
-        <Sidebar />
+        {!embedded && <Sidebar />}
         <main style={embedded ? { flex:1, padding:'0' } : { flex:1, background:'#F8FAFC', padding:'24px', overflowY:'auto' }}>
           <div style={{ marginBottom:'20px', display: embedded ? 'none' : 'block' }}>
             <h1 style={{ fontSize:'20px', fontWeight:700, color:'#1E293B', margin:0 }}>Approvals</h1>
             <p style={{ fontSize:'13px', color:'#94A3B8', margin:'4px 0 0' }}>Review and approve construction documents</p>
           </div>
+
+          {projectId && perms.canWrite && (
+            <div style={{ display:'flex', justifyContent:'flex-end', marginBottom:'14px' }}>
+              <button onClick={() => setShowUpload(true)}
+                style={{ padding:'9px 18px', border:'none', borderRadius:'8px', background:'#2563EB', color:'#fff', fontSize:'13px', fontWeight:600, cursor:'pointer' }}>
+                + Upload for approval
+              </button>
+            </div>
+          )}
 
           <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:'12px', marginBottom:'20px' }}>
             {[
@@ -198,11 +212,11 @@ export function ApprovalsView({ projectId = null, embedded = false }) {
                       <td style={{ padding:'12px 16px', fontSize:'12px', color:'#94A3B8' }}>{formatDate(a.createdAt)}</td>
                       <td style={{ padding:'12px 16px' }}>
                         <div style={{ display:'flex', gap:'6px' }}>
-                          <button onClick={() => setSelected(a)}
+                          <button onClick={() => { const d = docMap[a.documentId]; if (d && d.fileUrl) openFile(d.fileUrl); else window.notify('No file attached to this request.'); }}
                             style={{ fontSize:'11px', border:'1px solid #E2E8F0', borderRadius:'6px', padding:'4px 10px', background:'#fff', cursor:'pointer', color:'#475569' }}>
                             View
                           </button>
-                          {(a.status === 'PENDING' || a.status === 'IN_PROGRESS') && (
+                          {perms.canDecide && (a.status === 'PENDING' || a.status === 'IN_PROGRESS') && (
                             <button onClick={() => setShowDecision(a)}
                               style={{ fontSize:'11px', border:'none', borderRadius:'6px', padding:'4px 10px', background:'#2563EB', cursor:'pointer', color:'#fff', fontWeight:600 }}>
                               Decide
@@ -218,6 +232,11 @@ export function ApprovalsView({ projectId = null, embedded = false }) {
           </div>
         </main>
       </div>
+      {showUpload && (
+        <UploadApprovalModal projectId={projectId}
+          onClose={() => setShowUpload(false)}
+          onCreated={() => { setShowUpload(false); loadApprovals(); window.notify('Sent for approval.', 'success'); }} />
+      )}
       {showDecision && (
         <DecisionModal approval={showDecision} onClose={() => setShowDecision(null)}
           onDecided={() => { setShowDecision(null); loadApprovals(); }} />
