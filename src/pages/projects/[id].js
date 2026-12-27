@@ -14,12 +14,15 @@ function useIsMobile() {
   return isMobile;
 }
 import { useRouter } from 'next/router';
+import { setUrlParam, getUrlParam } from '../../lib/urlParam';
 import { useAuth } from '../../hooks/useAuth';
 import { usePerms } from '../../lib/perms';
 import WeatherPanel from '../../components/WeatherPanel';
 import LocationPicker from '../../components/LocationPicker';
 import PdfThumb from '../../components/PdfThumb';
 import EditPlanModal from '../../components/EditPlanModal';
+import PlanFolders from '../../components/PlanFolders';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import { projects, documents, approvals, notifications, folders as foldersApi, documentTypes as docTypesApi } from '../../lib/api';
 import Topbar from '../../components/Topbar';
 
@@ -189,7 +192,7 @@ function ProjectImageUpload({ project, onUploaded }) {
 
   const handleDelete = async (e) => {
     e.stopPropagation();
-    if (!confirm('Remove project photo?')) return;
+    if (!(await window.askConfirm('Remove project photo?'))) return;
     const token = localStorage.getItem('orarch_token');
     await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/${project.id}`, {
       method: 'PUT',
@@ -466,7 +469,21 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile, e
 // ── Documents Tab ─────────────────────────────────────────────────────────────
 function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
   const perms = usePerms();
-  const [selectedFolder, setSelectedFolder] = useState(null);
+  const [selectedFolder, setSelectedFolderRaw] = useState(null);
+  const setSelectedFolder = function (f) {
+    setSelectedFolderRaw(f);
+    setUrlParam('dfolder', f ? f.id : null);
+  };
+  useEffect(function () {
+    function sync() {
+      const fid = getUrlParam('dfolder');
+      const found = fid ? (folders || []).find(function (x) { return x.id === fid; }) : null;
+      setSelectedFolderRaw(found || null);
+    }
+    sync();
+    window.addEventListener('popstate', sync);
+    return function () { window.removeEventListener('popstate', sync); };
+  }, [folders]);
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderCode, setNewFolderCode] = useState('');
@@ -504,7 +521,7 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
   };
 
   const deleteFolder = async function(folderId) {
-    if (!confirm('Delete this folder?')) return;
+    if (!(await window.askConfirm('Delete this folder?'))) return;
     const token = localStorage.getItem('orarch_token');
     await fetch(process.env.NEXT_PUBLIC_API_URL + '/folders/' + folderId, { method:'DELETE', headers:{ Authorization:'Bearer '+token } });
     setFolders(function(prev){ return prev.filter(function(f){ return f.id !== folderId; }); });
@@ -607,7 +624,7 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
                     <div style={{fontSize:'11px',fontWeight:500,color:'#111827',wordBreak:'break-word',lineHeight:1.3}}>{doc.title||doc.fileName}</div>
                     <div style={{display:'flex',gap:'4px',marginTop:'auto'}}>
                       <button onClick={function(){ window.location.href='/document-detail/?id='+doc.id+'&projectId='+doc.projectId; }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#f1f5f9',color:'#374151',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>Details</button>{doc.fileUrl&&<button onClick={function(){ openFile(doc.fileUrl); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#eff6ff',color:'#2563eb',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>View</button>}
-                      {perms.canDelete && <button onClick={function(){ if(!confirm('Delete?')) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#fee2e2',color:'#dc2626',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>Del</button>}
+                      {perms.canDelete && <button onClick={async function(){ if(!(await window.askConfirm('Delete?'))) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }} style={{padding:'3px 8px',border:'none',borderRadius:'4px',background:'#fee2e2',color:'#dc2626',fontSize:'10px',fontWeight:600,cursor:'pointer'}}>Del</button>}
                     </div>
                   </div>
                 );
@@ -644,7 +661,7 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
                       <div style={{display:'flex',gap:'6px',alignItems:'center'}}>
                         <button onClick={function(e){ e.stopPropagation(); window.location.href='/document-detail/?id='+doc.id+'&projectId='+doc.projectId; }} style={{background:'#f1f5f9',border:'none',borderRadius:'4px',padding:'4px 8px',fontSize:'11px',color:'#374151',cursor:'pointer',fontWeight:600}}>Details</button>{doc.fileUrl && <button onClick={function(e){ e.stopPropagation(); openFile(doc.fileUrl); }}
                           style={{background:'#eff6ff',border:'none',borderRadius:'4px',padding:'4px 8px',fontSize:'11px',color:'#2563eb',cursor:'pointer',fontWeight:600}}>View</button>}
-                        {perms.canDelete && <button onClick={function(e){ e.stopPropagation(); if(!confirm('Delete this document?')) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }}
+                        {perms.canDelete && <button onClick={async function(e){ e.stopPropagation(); if(!(await window.askConfirm('Delete this document?'))) return; const token=localStorage.getItem('orarch_token'); fetch(process.env.NEXT_PUBLIC_API_URL+'/documents/'+doc.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}}).then(function(){ setDocList(function(prev){ return prev.filter(function(d){ return d.id!==doc.id; }); }); }); }}
                           style={{background:'#fee2e2',border:'none',borderRadius:'4px',padding:'4px 8px',fontSize:'11px',color:'#dc2626',cursor:'pointer',fontWeight:600}}>Delete</button>}
                       </div>
                     </td>
@@ -779,13 +796,46 @@ const PLAN_DISCIPLINES = ['All','Architecture','Structure','MEP','Electrical','P
 const planStatusBg    = { APPROVED:'#dcfce7', PENDING:'#fef9c3', REJECTED:'#fee2e2', DRAFT:'#f1f5f9', IN_REVIEW:'#ede9fe' };
 const planStatusColor = { APPROVED:'#15803d', PENDING:'#a16207', REJECTED:'#dc2626', DRAFT:'#64748b', IN_REVIEW:'#7c3aed' };
 
-function PlansTab({ projectId, docList, setDocList, onUploadClick }) {
+function PlansTab({ projectId, docList, setDocList, folders = [], setFolders = function () {}, onUploadClick }) {
   const perms = usePerms();
   const [discipline, setDiscipline] = useState('All');
   const [search, setSearch] = useState('');
   const [view, setView] = useState('grid');
   const [editDoc, setEditDoc] = useState(null);
+  const [confirmDoc, setConfirmDoc] = useState(null);
+  const [curFolder, setCurFolderRaw] = useState(null);
+  const setCurFolder = function (f) {
+    setCurFolderRaw(f);
+    setUrlParam('pfolder', f ? f.id : null);
+  };
+  useEffect(function () {
+    function sync() {
+      const fid = getUrlParam('pfolder');
+      const found = fid ? (folders || []).find(function (x) { return x.id === fid; }) : null;
+      setCurFolderRaw(found || null);
+    }
+    sync();
+    window.addEventListener('popstate', sync);
+    return function () { window.removeEventListener('popstate', sync); };
+  }, [folders]);
+  const [showUploadPlan, setShowUploadPlan] = useState(false);
   const openDoc = function (doc) { window.location.href = '/document-detail/?id=' + doc.id + '&projectId=' + (doc.projectId || projectId); };
+  const moveDoc = function (docId, folderId) {
+    let token = '';
+    try { token = localStorage.getItem('orarch_token') || ''; } catch (e) {}
+    fetch(process.env.NEXT_PUBLIC_API_URL + '/documents/' + docId, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ folderId: folderId }) })
+      .then(function (r) { if (!r.ok) throw new Error('move'); return r; })
+      .then(function () { setDocList(function (prev) { return prev.map(function (d) { return d.id === docId ? Object.assign({}, d, { folderId: folderId }) : d; }); }); })
+      .catch(function () { window.notify('Could not move the plan.'); });
+  };
+  const deletePlan = function (doc) { setConfirmDoc(doc); };
+  const runDelete = function (doc) {
+    let token = '';
+    try { token = localStorage.getItem('orarch_token') || ''; } catch (e) {}
+    fetch(process.env.NEXT_PUBLIC_API_URL + '/documents/' + doc.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } })
+      .then(function (r) { if (!r.ok) throw new Error('delete'); setDocList(function (prev) { return prev.filter(function (d) { return d.id !== doc.id; }); }); })
+      .catch(function () { window.notify('Could not delete the plan.'); });
+  };
 
   // Filter to plan-type documents (DWG, PDF, images)
   const planDocs = docList.filter(d => {
@@ -796,7 +846,8 @@ function PlansTab({ projectId, docList, setDocList, onUploadClick }) {
       (d.documentType||'').toLowerCase().includes('blueprint');
     const matchDisc = discipline === 'All' || (d.discipline||'Other') === discipline;
     const matchSearch = !search || (d.title||d.fileName||'').toLowerCase().includes(search.toLowerCase());
-    return isPlan && matchDisc && matchSearch;
+    const inFolder = curFolder ? d.folderId === curFolder.id : (search ? true : (!d.folderId || !folders.some(function (f) { return f.id === d.folderId; })));
+    return isPlan && matchDisc && matchSearch && inFolder;
   });
 
   const getExt = (fileName='') => fileName.split('.').pop().toUpperCase();
@@ -805,7 +856,8 @@ function PlansTab({ projectId, docList, setDocList, onUploadClick }) {
 
   return (
     <div style={{flex:1,overflowY:'auto',padding:'0 28px 24px',background:'#f9fafb'}}>
-      {editDoc && <EditPlanModal doc={editDoc} onClose={()=>setEditDoc(null)} onSaved={function(u){ setDocList(function(prev){ return prev.map(function(d){ return d.id===u.id ? Object.assign({}, d, u) : d; }); }); setEditDoc(null); }} />}
+      {editDoc && <EditPlanModal doc={editDoc} folders={folders} onClose={()=>setEditDoc(null)} onSaved={function(u){ setDocList(function(prev){ return prev.map(function(d){ return d.id===u.id ? Object.assign({}, d, u) : d; }); }); setEditDoc(null); }} />}
+      {showUploadPlan && <UploadDocumentModal projectId={projectId} folderId={curFolder ? curFolder.id : null} onClose={()=>setShowUploadPlan(false)} onUploaded={function(doc){ setDocList(function(prev){ return [doc,...prev]; }); setShowUploadPlan(false); }} />}
       {/* Toolbar */}
       <div style={{display:'flex',gap:'8px',marginBottom:'16px',flexWrap:'wrap',alignItems:'center'}}>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search plans..."
@@ -826,6 +878,9 @@ function PlansTab({ projectId, docList, setDocList, onUploadClick }) {
         </div>
       </div>
 
+      <PlanFolders projectId={projectId} folders={folders} setFolders={setFolders} docs={docList} current={curFolder} onSelect={setCurFolder} canWrite={perms.canWrite} canDelete={perms.canDelete} onMove={moveDoc} />
+      <ConfirmDialog open={!!confirmDoc} title="Delete plan?" message={confirmDoc ? '"' + (confirmDoc.title || confirmDoc.fileName) + '" will be permanently deleted. This cannot be undone.' : ''} confirmLabel="Delete" onCancel={function () { setConfirmDoc(null); }} onConfirm={function () { const d = confirmDoc; setConfirmDoc(null); if (d) runDelete(d); }} />
+
       {/* Grid view */}
       {view === 'grid' && (
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))',gap:'16px'}}>
@@ -837,7 +892,7 @@ function PlansTab({ projectId, docList, setDocList, onUploadClick }) {
                 style={{background:'#fff',borderRadius:'10px',border:'1px solid #e5e7eb',overflow:'hidden',cursor:'pointer',transition:'box-shadow 0.15s'}}
                 onMouseEnter={e=>e.currentTarget.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'}
                 onMouseLeave={e=>e.currentTarget.style.boxShadow='none'}
-                onClick={()=>openDoc(doc)}>
+                draggable={perms.canWrite} onDragStart={function(e){ e.dataTransfer.setData('text/plain', String(doc.id)); }} onClick={()=>openDoc(doc)}>
                 {/* Preview area */}
                 <div style={{height:'130px',background:isImage?'#f9fafb':'#f1f5f9',display:'flex',alignItems:'center',justifyContent:'center',borderBottom:'1px solid #f3f4f6',position:'relative'}}>
                   {ext === 'PDF' && doc.fileUrl ? (
@@ -862,13 +917,13 @@ function PlansTab({ projectId, docList, setDocList, onUploadClick }) {
                     <span style={{fontSize:'11px',color:'#9ca3af'}}>{doc.discipline||'—'}</span>
                     <span style={{fontSize:'10px',color:'#6b7280'}}>v{doc.currentVersion||'1.0'}</span>
                   </div>
-                  {perms.canWrite && <button onClick={function(e){ e.stopPropagation(); setEditDoc(doc); }} style={{marginTop:'8px',width:'100%',padding:'4px 0',border:'1px solid #e5e7eb',borderRadius:'6px',background:'#fff',color:'#2563eb',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>Edit</button>}
+                  <div style={{display:'flex',gap:'6px',marginTop:'8px'}}>{perms.canWrite && <button onClick={function(e){ e.stopPropagation(); setEditDoc(doc); }} style={{flex:1,padding:'4px 0',border:'1px solid #e5e7eb',borderRadius:'6px',background:'#fff',color:'#2563eb',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>Edit</button>}{perms.canDelete && <button onClick={function(e){ e.stopPropagation(); deletePlan(doc); }} style={{flex:1,padding:'4px 0',border:'1px solid #fecaca',borderRadius:'6px',background:'#fff',color:'#dc2626',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>Delete</button>}</div>
                 </div>
               </div>
             );
           })}
           {/* Upload card */}
-          {perms.canWrite && <div onClick={onUploadClick}
+          {perms.canWrite && <div onClick={()=>setShowUploadPlan(true)}
             style={{background:'#fff',borderRadius:'10px',border:'2px dashed #d1d5db',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'8px',cursor:'pointer',minHeight:'180px',transition:'border-color 0.15s'}}
             onMouseEnter={e=>e.currentTarget.style.borderColor='#2563eb'}
             onMouseLeave={e=>e.currentTarget.style.borderColor='#d1d5db'}>
@@ -893,7 +948,7 @@ function PlansTab({ projectId, docList, setDocList, onUploadClick }) {
               {planDocs.map(doc=>{
                 const ext = getExt(doc.fileName);
                 return (
-                  <tr key={doc.id} onClick={()=>openDoc(doc)}
+                  <tr key={doc.id} draggable={perms.canWrite} onDragStart={function(e){ e.dataTransfer.setData('text/plain', String(doc.id)); }} onClick={()=>openDoc(doc)}
                     style={{borderBottom:'1px solid #f9fafb',cursor:'pointer'}}
                     onMouseEnter={e=>e.currentTarget.style.background='#f9fafb'}
                     onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
@@ -910,7 +965,7 @@ function PlansTab({ projectId, docList, setDocList, onUploadClick }) {
                     </td>
                     <td style={{padding:'11px 16px',fontSize:'12px',color:'#6b7280'}}>v{doc.currentVersion||'1.0'}</td>
                     <td style={{padding:'11px 16px',fontSize:'12px',color:'#6b7280'}}>{doc.createdAt?new Date(doc.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—'}</td>
-                    <td style={{padding:'11px 16px'}}>{perms.canWrite && <button onClick={function(e){ e.stopPropagation(); setEditDoc(doc); }} style={{padding:'3px 10px',border:'1px solid #e5e7eb',borderRadius:'6px',background:'#fff',color:'#2563eb',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>Edit</button>}</td>
+                    <td style={{padding:'11px 16px'}}>{perms.canWrite && <button onClick={function(e){ e.stopPropagation(); setEditDoc(doc); }} style={{padding:'3px 10px',border:'1px solid #e5e7eb',borderRadius:'6px',background:'#fff',color:'#2563eb',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>Edit</button>}{perms.canDelete && <button onClick={function(e){ e.stopPropagation(); deletePlan(doc); }} style={{marginLeft:'6px',padding:'3px 10px',border:'1px solid #fecaca',borderRadius:'6px',background:'#fff',color:'#dc2626',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>Delete</button>}</td>
                   </tr>
                 );
               })}
@@ -1013,7 +1068,7 @@ function TasksTab({ projectId, taskList, setTaskList }) {
     if (res.ok) setTaskList(prev => prev.map(t => t.id===task.id ? {...t, status:newStatus} : t));
   };
   const deleteTask = async (taskId) => {
-    if (!confirm('Delete this task?')) return;
+    if (!(await window.askConfirm('Delete this task?'))) return;
     const token = localStorage.getItem('orarch_token');
     await fetch(`${process.env.NEXT_PUBLIC_API_URL}/tasks/${taskId}`, { method:'DELETE', headers:{Authorization:`Bearer ${token}`} });
     setTaskList(prev => prev.filter(t => t.id !== taskId));
@@ -1142,7 +1197,7 @@ function CalendarTab({ projectId, events, setEvents }) {
   };
 
   const remove = async function () {
-    if (!modal.id || !confirm('Delete this event?')) return;
+    if (!modal.id || !(await window.askConfirm('Delete this event?'))) return;
     try {
       const res = await fetch(BASE_URL + '/events/' + modal.id, { method: 'DELETE', headers: authHeaders() });
       if (!res.ok) { setError('Could not delete the event'); return; }
@@ -1312,7 +1367,7 @@ function printReport(r, items) {
     + (nm ? '<h2>Next meeting</h2><div>' + nm.toLocaleString('en-GB') + '</div>' : '')
     + '</body></html>';
   const w = window.open('', '_blank');
-  if (!w) { alert('Please allow pop-ups to print'); return; }
+  if (!w) { window.notify('Please allow pop-ups to print'); return; }
   w.document.write(html);
   w.document.close();
   w.focus();
@@ -1408,7 +1463,7 @@ function CompteRenduTab({ projectId }) {
   };
 
   const remove = async function () {
-    if (!modal.id || !confirm('Delete this compte rendu?')) return;
+    if (!modal.id || !(await window.askConfirm('Delete this compte rendu?'))) return;
     try {
       const res = await fetch(BASE_URL + '/meeting-reports/' + modal.id, { method: 'DELETE', headers: authHeaders() });
       if (!res.ok) { setError('Could not delete the report'); return; }
@@ -1632,7 +1687,7 @@ function ReportsTab({ project, taskList, docList, events }) {
       + '<h2>Open tasks</h2>' + taskTable
       + '</body></html>';
     const w = window.open('', '_blank');
-    if (!w) { alert('Please allow pop-ups to print'); return; }
+    if (!w) { window.notify('Please allow pop-ups to print'); return; }
     w.document.write(html);
     w.document.close();
     w.focus();
@@ -1794,7 +1849,7 @@ function TeamTab({ projectId }) {
   };
 
   const removeMember = async function (m) {
-    if (!confirm('Remove ' + nameOf(userOf(m.userId)) + ' from this project?')) return;
+    if (!(await window.askConfirm('Remove ' + nameOf(userOf(m.userId)) + ' from this project?'))) return;
     setError('');
     try {
       const res = await fetch(BASE_URL + '/projects/' + projectId + '/members/' + m.userId, { method: 'DELETE', headers: headers() });
@@ -2054,17 +2109,17 @@ function ObservationsTab({ projectId, onOpenDoc }) {
     setList(list.map(function (x) { return x.id === o.id ? Object.assign({}, x, { status: value }) : x; }));
     fetch(BASE_URL + '/observations/' + o.id, { method: 'PUT', headers: hdr(), body: JSON.stringify(Object.assign({}, o, { status: value })) })
       .then(function (r) { if (!r.ok) throw new Error('save'); })
-      .catch(function () { setList(prev); alert('Could not update the status.'); });
+      .catch(function () { setList(prev); window.notify('Could not update the status.'); });
   }
 
-  function remove(o) {
-    if (!confirm('Delete this observation?')) return;
+  async function remove(o) {
+    if (!(await window.askConfirm('Delete this observation?'))) return;
     fetch(BASE_URL + '/observations/' + o.id, { method: 'DELETE', headers: hdr() })
       .then(function (r) {
         if (!r.ok) throw new Error('delete');
         setList(function (prev) { return prev.filter(function (x) { return x.id !== o.id; }); });
       })
-      .catch(function () { alert('Could not delete the observation.'); });
+      .catch(function () { window.notify('Could not delete the observation.'); });
   }
 
   const shown = list.filter(function (o) {
@@ -2198,7 +2253,28 @@ export default function ProjectDetailPage() {
   const [docList, setDocList] = useState([]);
   const [taskList, setTaskList] = useState([]);
   const [events, setEvents] = useState([]);
-  const [activeSection, setActiveSection] = useState('overview');
+  const [activeSection, setActiveSectionRaw] = useState('overview');
+  const setActiveSection = function (sec) {
+    setActiveSectionRaw(sec);
+    try {
+      const u = new URL(window.location.href);
+      const cur = u.searchParams.get('tab') || 'overview';
+      if (cur === sec) return;
+      if (sec === 'overview') u.searchParams.delete('tab'); else u.searchParams.set('tab', sec);
+      window.history.pushState({ tab: sec }, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+  };
+  useEffect(function () {
+    function readTab() {
+      try {
+        const t = new URLSearchParams(window.location.search).get('tab');
+        setActiveSectionRaw(t && /^[a-z-]+$/.test(t) ? t : 'overview');
+      } catch (e) {}
+    }
+    readTab();
+    window.addEventListener('popstate', readTab);
+    return function () { window.removeEventListener('popstate', readTab); };
+  }, []);
   const [loading, setLoading] = useState(true);
 
   // Document state (kept from original)
@@ -2278,7 +2354,7 @@ export default function ProjectDetailPage() {
       });
       setProject(p => ({ ...p, ...editForm }));
       setShowEditModal(false);
-    } catch(e) { alert('Failed to save changes'); }
+    } catch(e) { window.notify('Failed to save changes'); }
   };
 
   const handleStatusSave = async () => {
@@ -2292,11 +2368,11 @@ export default function ProjectDetailPage() {
       });
       setProject(p => ({ ...p, status: newStatus }));
       setShowStatusModal(false);
-    } catch(e) { alert('Failed to update status'); }
+    } catch(e) { window.notify('Failed to update status'); }
   };
 
   const handleArchive = async () => {
-    if (!project || !confirm('Archive this project?')) return;
+    if (!project || !(await window.askConfirm('Archive this project?'))) return;
     try {
       const token = localStorage.getItem('orarch_token');
       await fetch(BASE_URL + '/projects/' + project.id, {
@@ -2305,11 +2381,11 @@ export default function ProjectDetailPage() {
         body: JSON.stringify({ ...project, status: 'ARCHIVED' })
       });
       router.push('/projects');
-    } catch(e) { alert('Failed to archive project'); }
+    } catch(e) { window.notify('Failed to archive project'); }
   };
 
   const handleDeleteProject = async () => {
-    if (!project || !confirm('Delete this project? This cannot be undone.')) return;
+    if (!project || !(await window.askConfirm('Delete this project? This cannot be undone.'))) return;
     try {
       const token = localStorage.getItem('orarch_token');
       await fetch(BASE_URL + '/projects/' + project.id, {
@@ -2317,7 +2393,7 @@ export default function ProjectDetailPage() {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       router.push('/projects');
-    } catch(e) { alert('Failed to delete project'); }
+    } catch(e) { window.notify('Failed to delete project'); }
   };
 
   return (
@@ -2453,7 +2529,7 @@ export default function ProjectDetailPage() {
 
           {/* Placeholder for other sections */}
           {activeSection === 'plans' && (
-            <PlansTab projectId={id} docList={docList} setDocList={setDocList} onUploadClick={()=>setShowUpload(true)} />
+            <PlansTab projectId={id} docList={docList} setDocList={setDocList} folders={folders} setFolders={setFolders} onUploadClick={()=>setShowUpload(true)} />
           )}
 
           {activeSection === 'tasks' && (

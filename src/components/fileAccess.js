@@ -30,7 +30,7 @@ export async function openFile(storedUrl) {
     else window.location.href = url;
   } catch (e) {
     if (win) win.close();
-    alert('You do not have access to this file, or it could not be loaded.');
+    window.notify('You do not have access to this file, or it could not be loaded.');
   }
 }
 

@@ -7,21 +7,33 @@ const TYPES = ['Floor Plan', 'Site Plan', 'Architectural Drawing', 'Structural D
 const label = { display: 'block', fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 };
 const field = { width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, boxSizing: 'border-box', background: '#fff' };
 
-export default function EditPlanModal({ doc, onClose, onSaved }) {
+export default function EditPlanModal({ doc, folders = [], onClose, onSaved }) {
   const known = DISCIPLINES.indexOf(doc.discipline) >= 0;
   const [title, setTitle] = useState(doc.title || doc.fileName || '');
   const [type, setType] = useState(doc.documentType || TYPES[0]);
   const [disc, setDisc] = useState(known ? doc.discipline : (doc.discipline ? 'Other' : 'Architecture'));
   const [custom, setCustom] = useState(known || !doc.discipline ? '' : doc.discipline);
   const [desc, setDesc] = useState(doc.description || '');
+  const [folderId, setFolderId] = useState(doc.folderId || '');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const types = !doc.documentType || TYPES.indexOf(doc.documentType) >= 0 ? TYPES : [doc.documentType].concat(TYPES);
+  const folderLabel = function (f) {
+    const names = [f.name];
+    let p = f.parentId ? folders.find(function (x) { return x.id === f.parentId; }) : null;
+    for (let g = 0; p && g < 20; g++) {
+      names.unshift(p.name);
+      const pid = p.parentId;
+      p = pid ? folders.find(function (x) { return x.id === pid; }) : null;
+    }
+    return names.join(' / ');
+  };
+  const folderOptions = folders.map(function (f) { return { id: f.id, label: folderLabel(f) }; }).sort(function (a, b) { return a.label.localeCompare(b.label); });
 
   function save() {
     if (!title.trim()) { setErr('Title is required'); return; }
     const discipline = disc === 'Other' ? (custom.trim() || 'Other') : disc;
-    const payload = { title: title.trim(), documentType: type, discipline: discipline, description: desc };
+    const payload = { title: title.trim(), documentType: type, discipline: discipline, description: desc, folderId: folderId || null };
     let token = '';
     try { token = localStorage.getItem('orarch_token') || ''; } catch (e) {}
     setSaving(true);
@@ -59,6 +71,13 @@ export default function EditPlanModal({ doc, onClose, onSaved }) {
             {DISCIPLINES.map(function (d) { return <option key={d} value={d}>{d}</option>; })}
           </select>
           {disc === 'Other' ? <input value={custom} placeholder="Type the discipline" onChange={function (e) { setCustom(e.target.value); }} style={Object.assign({}, field, { marginTop: 8 })} /> : null}
+        </div>
+        <div style={{ marginBottom: 14 }}>
+          <label style={label}>Folder</label>
+          <select value={folderId} onChange={function (e) { setFolderId(e.target.value); }} style={field}>
+            <option value="">No folder</option>
+            {folderOptions.map(function (o) { return <option key={o.id} value={o.id}>{o.label}</option>; })}
+          </select>
         </div>
         <div style={{ marginBottom: 14 }}>
           <label style={label}>Description</label>

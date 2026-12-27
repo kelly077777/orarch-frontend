@@ -122,7 +122,7 @@ export default function LoginPage() {
                 </div>
                 Remember me
               </label>
-              <span onClick={() => alert('Contact your administrator to reset your password.')}
+              <span onClick={() => window.notify('Contact your administrator to reset your password.')}
                 style={{ fontSize: '13px', color: '#2563EB', cursor: 'pointer', fontWeight: 500 }}>
                 Forgot Password?
               </span>

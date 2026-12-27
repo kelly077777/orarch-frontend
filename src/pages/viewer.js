@@ -530,7 +530,7 @@ export default function PDFViewer() {
   const applyCalibration = async () => {
     const real = parseFloat(calibInput);
     if (isNaN(real) || real <= 0 || !calibPrompt || calibPrompt.px <= 0) {
-      alert('Please enter a valid number.');
+      window.notify('Please enter a valid number.');
       return;
     }
     const perPx = real / calibPrompt.px;
@@ -691,7 +691,7 @@ export default function PDFViewer() {
   };
 
   const saveObservation = async () => {
-    if (!obsPanel || !obsPanel.title) { alert('Title is required.'); return; }
+    if (!obsPanel || !obsPanel.title) { window.notify('Title is required.'); return; }
     const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
     const token = localStorage.getItem('orarch_token');
     const isEdit = !!obsPanel.id;
@@ -723,17 +723,17 @@ export default function PDFViewer() {
         setObsPanel(null);
         setActiveObsId(null);
       } else {
-        alert('Failed to save observation.');
+        window.notify('Failed to save observation.');
       }
     } catch (e) {
       console.error('Failed to save observation:', e);
-      alert('Failed to save observation.');
+      window.notify('Failed to save observation.');
     }
   };
 
   const deleteObservation = async () => {
     if (!obsPanel || !obsPanel.id) return;
-    if (!window.confirm('Delete this observation?')) return;
+    if (!(await window.askConfirm('Delete this observation?'))) return;
     const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
     const token = localStorage.getItem('orarch_token');
     try {
@@ -746,11 +746,11 @@ export default function PDFViewer() {
         setObsPanel(null);
         setActiveObsId(null);
       } else {
-        alert('Failed to delete observation.');
+        window.notify('Failed to delete observation.');
       }
     } catch (e) {
       console.error('Failed to delete observation:', e);
-      alert('Failed to delete observation.');
+      window.notify('Failed to delete observation.');
     }
   };
 
@@ -833,7 +833,7 @@ export default function PDFViewer() {
   const finishPolyline = () => {
     if (mode !== 'polyline') return;
     if (pending.length < 2) { setPending([]); return; }
-    if (!unitsPerPx) { alert('Please calibrate first (click Calibrate, then click a line of known length).'); setPending([]); setMode(null); return; }
+    if (!unitsPerPx) { window.notify('Please calibrate first (click Calibrate, then click a line of known length).'); setPending([]); setMode(null); return; }
     let totalPx = 0;
     for (let i = 1; i < pending.length; i++) totalPx += dist(pending[i - 1], pending[i]);
     const real = totalPx * unitsPerPx;
@@ -845,7 +845,7 @@ export default function PDFViewer() {
   const finishArea = () => {
     if (mode !== 'area') return;
     if (pending.length < 3) { setPending([]); return; }
-    if (!unitsPerPx) { alert('Please calibrate first (click Calibrate, then click a line of known length).'); setPending([]); setMode(null); return; }
+    if (!unitsPerPx) { window.notify('Please calibrate first (click Calibrate, then click a line of known length).'); setPending([]); setMode(null); return; }
     // Shoelace formula for polygon area, in px^2
     let areaPx = 0;
     for (let i = 0; i < pending.length; i++) {
@@ -915,7 +915,7 @@ export default function PDFViewer() {
     }
 
     if (mode === 'measure') {
-      if (!unitsPerPx) { alert('Please calibrate first (click Calibrate, then click a line of known length).'); setPending([]); setMode(null); return; }
+      if (!unitsPerPx) { window.notify('Please calibrate first (click Calibrate, then click a line of known length).'); setPending([]); setMode(null); return; }
       const real = px * unitsPerPx;
       const label = `${real.toFixed(2)} ${unit}`;
       setMeasurements(ms => [...ms, { x1:p1.x, y1:p1.y, x2:p2.x, y2:p2.y, label }]);
@@ -924,7 +924,7 @@ export default function PDFViewer() {
       return;
     }
     if (mode === 'radius') {
-      if (!unitsPerPx) { alert('Please calibrate first (click Calibrate, then click a line of known length).'); setPending([]); setMode(null); return; }
+      if (!unitsPerPx) { window.notify('Please calibrate first (click Calibrate, then click a line of known length).'); setPending([]); setMode(null); return; }
       const realRadius = px * unitsPerPx;
       const label = `R ${realRadius.toFixed(2)} ${unit}`;
       setMeasurements(ms => [...ms, { x1:p1.x, y1:p1.y, x2:p2.x, y2:p2.y, label, isRadius: true }]);
@@ -932,7 +932,7 @@ export default function PDFViewer() {
       return;
     }
     if (mode === 'diameter') {
-      if (!unitsPerPx) { alert('Please calibrate first (click Calibrate, then click a line of known length).'); setPending([]); setMode(null); return; }
+      if (!unitsPerPx) { window.notify('Please calibrate first (click Calibrate, then click a line of known length).'); setPending([]); setMode(null); return; }
       const realDiameter = px * unitsPerPx;
       const label = `⌀ ${realDiameter.toFixed(2)} ${unit}`;
       setMeasurements(ms => [...ms, { x1:p1.x, y1:p1.y, x2:p2.x, y2:p2.y, label, isDiameter: true }]);
@@ -949,7 +949,7 @@ export default function PDFViewer() {
         .viewer-toolbar button:not(:disabled):hover { background-color: rgba(255,255,255,0.3) !important; }
       `}</style>
       <div className="viewer-toolbar" style={{ background: '#3c3f41', padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0, borderBottom: '1px solid #222', position: 'relative' }}>
-        <button onClick={() => { if (docId && projectId) router.push('/projects/' + projectId + '?doc=' + docId); else router.back(); }}
+        <button onClick={() => { if (window.history.length > 1) router.back(); else if (projectId) router.push('/projects/' + projectId); else router.push('/projects'); }}
           style={{ background: 'none', border: 'none', color: '#ccc', cursor: 'pointer', fontSize: '20px', padding: '0 4px' }}>
           ←
         </button>

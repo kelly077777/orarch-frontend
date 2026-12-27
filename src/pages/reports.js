@@ -116,7 +116,7 @@ export default function ReportsPage() {
   };
 
   const exportToXLS = () => {
-    if (!taskList.length && !docList.length) return alert('No data to export');
+    if (!taskList.length && !docList.length) return window.notify('No data to export');
     const taskRows = taskList.map(t => `${t.title}\t${t.status}\t${t.priority}\t${t.assigneeName || ''}\t${t.dueDate || ''}`);
     const content = ['Title\tStatus\tPriority\tAssignee\tDue Date', ...taskRows].join('\n');
     const blob = new Blob([content], { type:'application/vnd.ms-excel' });

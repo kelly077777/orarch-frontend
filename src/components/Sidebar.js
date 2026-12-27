@@ -35,13 +35,13 @@ export default function Sidebar({ activeFolder, onFolderClick, projectId, organi
       const folder = await foldersApi.create({ name: newName.trim(), projectId, organizationId });
       setFolderList(prev => [...prev, folder]);
       setNewName(''); setAdding(false);
-    } catch (e) { alert('Failed to create folder'); }
+    } catch (e) { window.notify('Failed to create folder'); }
     finally { setLoading(false); }
   };
 
   const handleDelete = async (e, id) => {
     e.stopPropagation();
-    if (!confirm('Delete this folder?')) return;
+    if (!(await window.askConfirm('Delete this folder?'))) return;
     await foldersApi.delete(id);
     setFolderList(prev => prev.filter(f => f.id !== id));
   };

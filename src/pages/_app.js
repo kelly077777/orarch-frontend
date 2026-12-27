@@ -1,4 +1,5 @@
 import ErrorBoundary from '../components/ErrorBoundary';
+import '../components/dialogs';
 import { useEffect } from 'react';
 import { AuthProvider } from '../hooks/useAuth';
 import { applyStoredTheme } from '../lib/i18n';

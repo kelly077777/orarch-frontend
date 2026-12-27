@@ -283,7 +283,7 @@ function AttachmentsTab({ docId, projectId, user, token, BASE_URL }) {
         body: JSON.stringify({ documentId: docId, fileName: upData.originalName || file.name, fileUrl: upData.url, publicId: upData.publicId, fileSize: upData.bytes || file.size, format: upData.format, uploadedByName: `${user.firstName} ${user.lastName}` })
       });
       loadAttachments();
-    } catch (err) { console.error(err); alert('Upload failed'); }
+    } catch (err) { console.error(err); window.notify('Upload failed'); }
     finally { setUploading(false); }
   };
 
@@ -469,7 +469,7 @@ export default function DocumentDetailPage() {
       <div style={{ display:'flex', gap:'8px', alignItems:'center' }}>
         <input readOnly value={typeof window !== 'undefined' ? window.location.href : ''}
           style={{ flex:1, border:'1px solid #E2E8F0', borderRadius:'6px', padding:'8px 12px', fontSize:'12px', color:'#475569', background:'#F8FAFC', outline:'none' }} />
-        <button onClick={() => { navigator.clipboard.writeText(window.location.href); alert('Link copied!'); }}
+        <button onClick={() => { navigator.clipboard.writeText(window.location.href); window.notify('Link copied!'); }}
           style={{ background:'#2563EB', color:'#fff', border:'none', borderRadius:'6px', padding:'8px 12px', fontSize:'12px', cursor:'pointer' }}>
           Copy
         </button>
@@ -487,11 +487,11 @@ export default function DocumentDetailPage() {
                   style={{ background: '#F1F5F9', color: nextDoc ? '#475569' : '#CBD5E1', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 600, cursor: nextDoc ? 'pointer' : 'not-allowed' }}>
                   Next →
                 </button>
-                <button onClick={() => { if (doc?.fileUrl) openFile(doc.fileUrl); else alert('No file attached yet.'); }}
+                <button onClick={() => { if (doc?.fileUrl) openFile(doc.fileUrl); else window.notify('No file attached yet.'); }}
                   style={{ background: '#2563EB', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
                   Download
                 </button>
-                <button onClick={() => { if (doc?.fileUrl) router.push('/viewer?url=' + encodeURIComponent(doc.fileUrl) + '&title=' + encodeURIComponent(doc.title || doc.fileName || '') + '&docId=' + doc.id + '&projectId=' + (doc.projectId || '')); else alert('No file attached yet.'); }}
+                <button onClick={() => { if (doc?.fileUrl) router.push('/viewer?url=' + encodeURIComponent(doc.fileUrl) + '&title=' + encodeURIComponent(doc.title || doc.fileName || '') + '&docId=' + doc.id + '&projectId=' + (doc.projectId || '')); else window.notify('No file attached yet.'); }}
                   style={{ background: '#0EA5E9', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
                   Open in Viewer
                 </button>
@@ -580,7 +580,7 @@ export default function DocumentDetailPage() {
                 {showMenu && (
                   <div style={{ position: 'absolute', right: 0, top: '36px', background: '#fff', border: '1px solid #E2E8F0', borderRadius: '8px', boxShadow: '0 4px 20px rgba(0,0,0,0.12)', zIndex: 50, minWidth: '180px', overflow: 'hidden' }}>
                     {[
-                      { label: 'Copy link', icon: '🔗', action: () => { navigator.clipboard.writeText(window.location.href); setShowMenu(false); alert('Link copied!'); } },
+                      { label: 'Copy link', icon: '🔗', action: () => { navigator.clipboard.writeText(window.location.href); setShowMenu(false); window.notify('Link copied!'); } },
                       { label: 'Generate QR code', icon: '⬛', action: () => { window.open(`https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(window.location.href)}`, '_blank'); setShowMenu(false); } },
                       { label: 'Print to PDF', icon: '🖨️', action: () => { window.print(); setShowMenu(false); } },
                     ].map(item => (

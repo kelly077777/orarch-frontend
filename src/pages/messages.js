@@ -56,7 +56,7 @@ export default function MessagesPage() {
       setInput('');
       loadConversation(active.id);
       loadMessages();
-    } catch (err) { alert(err.message); }
+    } catch (err) { window.notify(err.message); }
   };
 
   const handleCompose = async () => {
@@ -74,7 +74,7 @@ export default function MessagesPage() {
       setComposeMsg('');
       loadMessages();
       setActive({ id: receiver.id, name: `${receiver.firstName} ${receiver.lastName}` });
-    } catch (err) { alert(err.message); }
+    } catch (err) { window.notify(err.message); }
   };
 
   // Build inbox (received) and sent lists

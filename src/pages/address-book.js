@@ -80,11 +80,11 @@ export default function AddressBookPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Delete this contact?')) return;
+    if (!(await window.askConfirm('Delete this contact?'))) return;
     try {
       await contacts.delete(id);
       loadContacts();
-    } catch (err) { alert(err.message); }
+    } catch (err) { window.notify(err.message); }
   };
 
   const filtered = contactList.filter(c =>

@@ -145,7 +145,7 @@ export default function TeamPage() {
       await users.update(u.id, { isActive: !u.isActive });
       loadTeam();
     } catch (err) {
-      alert(err.message);
+      window.notify(err.message);
     }
   };
 
