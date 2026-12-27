@@ -16,6 +16,8 @@ function useIsMobile() {
 import { useRouter } from 'next/router';
 import { useAuth } from '../../hooks/useAuth';
 import { usePerms } from '../../lib/perms';
+import WeatherPanel from '../../components/WeatherPanel';
+import LocationPicker from '../../components/LocationPicker';
 import { projects, documents, approvals, notifications, folders as foldersApi, documentTypes as docTypesApi } from '../../lib/api';
 import Topbar from '../../components/Topbar';
 
@@ -27,6 +29,20 @@ const statusColor = { APPROVED:'#15803D', PENDING:'#A16207', REJECTED:'#DC2626',
 function formatDate(dateStr) {
   if (!dateStr) return '—';
   return new Date(dateStr).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+function remaining(p) {
+  if (!p || !p.endDate) return null;
+  const end = new Date(p.endDate);
+  if (isNaN(end.getTime())) return null;
+  if (String(p.status || '').toUpperCase() === 'COMPLETED') return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+  const n = Math.round((end - today) / 86400000);
+  if (n < 0) return { text: Math.abs(n) + (Math.abs(n) === 1 ? ' day overdue' : ' days overdue'), color: '#dc2626' };
+  if (n === 0) return { text: 'Due today', color: '#d97706' };
+  return { text: n + (n === 1 ? ' day left' : ' days left'), color: n <= 7 ? '#d97706' : '#16a34a' };
 }
 
 function getFileType(fileName = '') {
@@ -233,28 +249,6 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile, e
   const t = useT();
   const [weather, setWeather] = useState(null);
   const [forecast, setForecast] = useState([]);
-  useEffect(function(){
-    if(!project.location) return;
-    fetch(process.env.NEXT_PUBLIC_API_URL+'/weather?type=current&q='+encodeURIComponent(project.location),{headers:{Authorization:'Bearer '+localStorage.getItem('orarch_token')}})
-      .then(function(r){ return r.json(); })
-      .then(function(d){ if(d && d.main) setWeather(d); })
-      .catch(function(){});
-    fetch(process.env.NEXT_PUBLIC_API_URL+'/weather?type=forecast&q='+encodeURIComponent(project.location),{headers:{Authorization:'Bearer '+localStorage.getItem('orarch_token')}})
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        if(!d || !d.list) return;
-        var days = {};
-        d.list.forEach(function(item){
-          var date = item.dt_txt.split(' ')[0];
-          var time = item.dt_txt.split(' ')[1];
-          if(!days[date] && time === '12:00:00') days[date] = item;
-        });
-        var today = new Date().toISOString().split('T')[0];
-        var arr = Object.entries(days).filter(function(e){ return e[0] !== today; }).slice(0,5).map(function(e){ return e[1]; });
-        setForecast(arr);
-      })
-      .catch(function(){});
-  },[project]);
   const normStatus = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
   const completed = taskList.filter(t => normStatus(t.status) === 'COMPLETED').length;
   const inProgress = taskList.filter(t => normStatus(t.status) === 'INPROGRESS').length;
@@ -340,76 +334,22 @@ function OverviewTab({ project, docCount, taskList, onProjectUpdate, isMobile, e
             <span style={{ fontSize: '13px', fontWeight: 600, color: '#374151' }}>Project dates</span>
           </div>
           {[
-            { label: 'Start date', value: formatDate(project?.startDate) },
-            { label: 'Expected completion', value: formatDate(project?.endDate) },
+            { label: 'Start date', value: formatDate(project?.startDate), note: null },
+            { label: 'Expected completion', value: formatDate(project?.endDate), note: remaining(project) },
           ].map(row => (
-            <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-              <span style={{ fontSize: '13px', color: '#6b7280' }}>{row.label}</span>
-              <span style={{ background: '#eff6ff', color: '#1d4ed8', fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: '6px' }}>{row.value}</span>
+            <div key={row.label} style={{ marginBottom: '12px' }}>
+              <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>{row.label}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ background: '#eff6ff', color: '#1d4ed8', fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: '6px', whiteSpace: 'nowrap' }}>{row.value}</span>
+                {row.note ? <span style={{ fontSize: '11px', fontWeight: 600, color: row.note.color }}>{row.note.text}</span> : null}
+              </div>
             </div>
           ))}
         </div>
-        {/* Weather widget */}
-        <div style={{width: isMobile ? '100%' : '320px', borderLeft: isMobile ? 'none' : '1px solid #f3f4f6', borderTop: isMobile ? '1px solid #f3f4f6' : 'none', paddingLeft: isMobile ? '0' : '24px', paddingTop: isMobile ? '16px' : '0', flexShrink:0}}>
-          <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'14px'}}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="#f59e0b" strokeWidth="1.8" strokeLinecap="round"/><circle cx="12" cy="12" r="4" stroke="#f59e0b" strokeWidth="1.8"/></svg>
-            <span style={{fontSize:'13px',fontWeight:600,color:'#374151'}}>Weather</span>
-          </div>
-          <div style={{display:'flex',gap:'14px'}}>
-            {weather ? (
-              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'6px',flex:1}}>
-                <div style={{background:'#f8fafc',borderRadius:7,padding:'6px 8px'}}>
-                  <div style={{fontSize:'10px',color:'#6b7280',marginBottom:1}}>Humidity</div>
-                  <div style={{fontSize:'12px',fontWeight:700,color:'#374151'}}>{weather.main.humidity}%</div>
-                </div>
-                <div style={{background:'#f8fafc',borderRadius:7,padding:'6px 8px'}}>
-                  <div style={{fontSize:'10px',color:'#6b7280',marginBottom:1}}>Wind</div>
-                  <div style={{fontSize:'12px',fontWeight:700,color:'#374151'}}>{Math.round(weather.wind.speed*3.6)} km/h</div>
-                </div>
-                <div style={{background:'#f8fafc',borderRadius:7,padding:'6px 8px'}}>
-                  <div style={{fontSize:'10px',color:'#6b7280',marginBottom:1}}>Feels like</div>
-                  <div style={{fontSize:'12px',fontWeight:700,color:'#374151'}}>{Math.round(weather.main.feels_like)}°C</div>
-                </div>
-                <div style={{background:'#f8fafc',borderRadius:7,padding:'6px 8px'}}>
-                  <div style={{fontSize:'10px',color:'#6b7280',marginBottom:1}}>Pressure</div>
-                  <div style={{fontSize:'12px',fontWeight:700,color:'#374151'}}>{weather.main.pressure} hPa</div>
-                </div>
-              </div>
-            ) : (
-              <div style={{fontSize:'12px',color:'#9ca3af'}}>Loading...</div>
-            )}
-            <div style={{display:'flex',flexDirection:'column',alignItems:'center',borderLeft:'1px solid #f3f4f6',paddingLeft:'14px',minWidth:'110px'}}>
-              {weather && (
-                <div style={{textAlign:'center',marginBottom:'8px'}}>
-                  <img src={'https://openweathermap.org/img/wn/'+weather.weather[0].icon+'@2x.png'} alt={weather.weather[0].description} style={{width:'44px',height:'44px'}} />
-                  <div style={{fontSize:'20px',fontWeight:700,color:'#111827',lineHeight:1}}>{Math.round(weather.main.temp)}°C</div>
-                  <div style={{fontSize:'10px',color:'#6b7280',textTransform:'capitalize'}}>{weather.weather[0].description}</div>
-                </div>
-              )}
-              {forecast.length > 0 && (
-                <div style={{display:'flex',flexDirection:'column',gap:'3px',width:'100%'}}>
-                  <div style={{fontSize:'10px',fontWeight:600,color:'#6b7280',marginBottom:'2px'}}>5-DAY</div>
-                  {forecast.map(function(item,i){
-                    const date = new Date(item.dt*1000);
-                    const day = date.toLocaleDateString('en',{weekday:'short'});
-                    const icon = item.weather[0].icon;
-                    const temp = Math.round(item.main.temp);
-                    const rain = item.pop ? Math.round(item.pop*100) : 0;
-                    return (
-                      <div key={i} style={{display:'flex',alignItems:'center',gap:'3px'}}>
-                        <span style={{fontSize:'10px',color:'#6b7280',width:'24px'}}>{day}</span>
-                        <img src={'https://openweathermap.org/img/wn/'+icon+'.png'} alt="" style={{width:'18px',height:'18px'}} />
-                        <span style={{fontSize:'11px',fontWeight:700,color:'#111827',flex:1}}>{temp}°</span>
-                        {rain > 20 && <span style={{fontSize:'9px',color:'#3b82f6'}}>{rain}%</span>}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        
       </div>
+
+      <div style={{ marginBottom: '20px' }}><WeatherPanel location={project?.location} t={t} /></div>
 
       {/* Stat tiles */}
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(5, 1fr)', gap: '14px', marginBottom: '20px' }}>
@@ -1988,7 +1928,7 @@ function ProjectSettingsTab({ project, onSaved, onArchive, onDelete }) {
             </div>
             <div>
               <label style={label}>Location</label>
-              <input value={form.location} onChange={function (e) { setField('location', e.target.value); }} style={input} />
+              <LocationPicker value={form.location} onChange={function (v) { setField('location', v); }} style={input} />
             </div>
           </div>
           <div style={two}>
@@ -2574,7 +2514,7 @@ export default function ProjectDetailPage() {
               </div>
               <div>
                 <label style={{fontSize:13,fontWeight:600,color:'#64748b',display:'block',marginBottom:4}}>Location</label>
-                <input defaultValue={project.location||''} onChange={e=>setEditForm(f=>({...f,location:e.target.value}))} style={{width:'100%',padding:'10px 12px',border:'1.5px solid #e2e8f0',borderRadius:8,fontSize:14,outline:'none',boxSizing:'border-box'}} />
+                <LocationPicker value={editForm.location !== undefined ? editForm.location : (project.location||'')} onChange={function(v){ setEditForm(function(f){ return Object.assign({}, f, { location: v }); }); }} style={{width:'100%',padding:'10px 12px',border:'1.5px solid #e2e8f0',borderRadius:8,fontSize:14,outline:'none',boxSizing:'border-box'}} />
               </div>
               <div>
                 <label style={{fontSize:13,fontWeight:600,color:'#64748b',display:'block',marginBottom:4}}>Description</label>

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '../hooks/useAuth';
+import LocationPicker from '../components/LocationPicker';
 import { projects } from '../lib/api';
 import Topbar from '../components/Topbar';
 import { SignedImg } from '../components/fileAccess';
@@ -281,7 +282,7 @@ function NewProjectModal({ onClose, onCreated }) {
             </div>
             <div>
               <label style={labelStyle}>Location</label>
-              <input style={inputStyle} placeholder="e.g. Kigali, Rwanda" value={form.location} onChange={e => set('location', e.target.value)} />
+              <LocationPicker style={inputStyle} placeholder="e.g. Kigali, Rwanda" value={form.location} onChange={v => set('location', v)} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div>
