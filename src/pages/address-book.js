@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useAuth } from '../hooks/useAuth';
 import { contacts } from '../lib/api';
 import Topbar from '../components/Topbar';
+import BackButton from '../components/BackButton';
 import Sidebar from '../components/Sidebar';
 
 function ContactModal({ onClose, onSaved }) {
@@ -97,6 +98,7 @@ export default function AddressBookPage() {
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100vh', fontFamily:'Arial,sans-serif' }}>
       <Topbar />
+      <BackButton />
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
         <Sidebar />
         <main style={{ flex:1, background:'#F8FAFC', padding:'24px', overflowY:'auto' }}>

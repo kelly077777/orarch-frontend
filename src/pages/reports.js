@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Sidebar from '../components/Sidebar';
 import Topbar from '../components/Topbar';
+import BackButton from '../components/BackButton';
 import { useAuth } from '../hooks/useAuth';
 import { useRouter } from 'next/router';
 
@@ -186,6 +187,7 @@ export default function ReportsPage() {
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100vh', fontFamily:'Arial, sans-serif' }}>
       <Topbar />
+      <BackButton />
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
         <Sidebar />
         <main style={{ flex:1, background:'#F8FAFC', overflow:'hidden', display:'flex' }}>

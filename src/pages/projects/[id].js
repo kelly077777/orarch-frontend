@@ -997,7 +997,32 @@ const taskStatusBg    = { 'Open':'#eff6ff','In Progress':'#ede9fe','Completed':'
 const taskStatusColor = { 'Open':'#1d4ed8','In Progress':'#7c3aed','Completed':'#15803d','Overdue':'#dc2626','Canceled':'#64748b' };
 
 function NewTaskModal({ projectId, onClose, onCreated }) {
-  const [form, setForm] = useState({ title:'', description:'', priority:'MEDIUM', assigneeName:'', dueDate:'' });
+  const [form, setForm] = useState({ title:'', description:'', priority:'MEDIUM', assigneeName:'', assignedTo:'', dueDate:'' });
+  const [people, setPeople] = useState([]);
+  useEffect(function () {
+    let alive = true;
+    const h = { Authorization: 'Bearer ' + localStorage.getItem('orarch_token') };
+    const base = process.env.NEXT_PUBLIC_API_URL;
+    Promise.all([
+      fetch(base + '/projects/' + projectId + '/members', { headers: h }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+      fetch(base + '/users', { headers: h }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+    ]).then(function (res) {
+      if (!alive) return;
+      const members = Array.isArray(res[0]) ? res[0] : [];
+      const users = Array.isArray(res[1]) ? res[1] : [];
+      const out = [];
+      members.forEach(function (m) {
+        const u = users.find(function (x) { return x.id === m.userId; });
+        if (!u) return;
+        const name = (((u.firstName || '') + ' ' + (u.lastName || '')).trim()) || u.email;
+        const company = u.company || '';
+        out.push({ id: u.id, display: name + (company ? ' · ' + company : ''), label: name + ' · ' + u.email + (company ? ' · ' + company : '') });
+      });
+      out.sort(function (a, b) { return a.display.localeCompare(b.display); });
+      setPeople(out);
+    });
+    return function () { alive = false; };
+  }, [projectId]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const handleSubmit = async (e) => {
@@ -1037,7 +1062,10 @@ function NewTaskModal({ projectId, onClose, onCreated }) {
               <input type="date" style={inp} value={form.dueDate} onChange={e=>setForm(f=>({...f,dueDate:e.target.value}))} /></div>
           </div>
           <div><label style={{fontSize:'12px',fontWeight:600,color:'#374151',marginBottom:'5px',display:'block'}}>Assigned To</label>
-            <input style={inp} placeholder="Assignee name" value={form.assigneeName} onChange={e=>setForm(f=>({...f,assigneeName:e.target.value}))} /></div>
+            <select style={inp} value={form.assignedTo} onChange={function (e) { const v = e.target.value; const p = people.find(function (x) { return x.id === v; }); setForm(function (f) { return Object.assign({}, f, { assignedTo: v, assigneeName: p ? p.display : '' }); }); }}>
+              <option value="">{people.length ? 'Select a team member' : 'No team members in this project'}</option>
+              {people.map(function (p) { return <option key={p.id} value={p.id}>{p.label}</option>; })}
+            </select></div>
           <div style={{display:'flex',gap:'10px',justifyContent:'flex-end'}}>
             <button type="button" onClick={onClose} style={{padding:'9px 20px',border:'1px solid #e5e7eb',borderRadius:'8px',background:'#fff',fontSize:'13px',color:'#374151',cursor:'pointer'}}>Cancel</button>
             <button type="submit" disabled={saving} style={{padding:'9px 20px',border:'none',borderRadius:'8px',background:saving?'#93c5fd':'#2563eb',color:'#fff',fontSize:'13px',fontWeight:600,cursor:saving?'not-allowed':'pointer'}}>

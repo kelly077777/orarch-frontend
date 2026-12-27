@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useAuth } from '../hooks/useAuth';
 import { users, auth } from '../lib/api';
 import Topbar from '../components/Topbar';
+import BackButton from '../components/BackButton';
 import Sidebar from '../components/Sidebar';
 
 function getInitials(name = '') {
@@ -21,6 +22,7 @@ const roleColors = ['#2563EB','#7C3AED','#059669','#D97706','#0EA5E9'];
 function UserModal({ user: editUser, onClose, onSaved }) {
   const [form, setForm] = useState({
     firstName: editUser?.firstName || '',
+    company: editUser?.company || '',
     lastName: editUser?.lastName || '',
     email: editUser?.email || '',
 
@@ -36,10 +38,10 @@ function UserModal({ user: editUser, onClose, onSaved }) {
     setLoading(true); setError('');
     try {
       if (editUser) {
-        await users.update(editUser.id, { firstName: form.firstName, lastName: form.lastName, role: form.role });
+        await users.update(editUser.id, { firstName: form.firstName, company: form.company, lastName: form.lastName, role: form.role });
       } else {
   await auth.invite({
-    firstName: form.firstName,
+    firstName: form.firstName, company: form.company,
     lastName: form.lastName,
     email: form.email,
     password: form.password,
@@ -62,7 +64,7 @@ function UserModal({ user: editUser, onClose, onSaved }) {
           {editUser ? 'Edit Team Member' : 'Invite Team Member'}
         </div>
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px', marginBottom:'12px' }}>
-          {[{ key:'firstName', label:'First Name', placeholder:'John' }, { key:'lastName', label:'Last Name', placeholder:'Doe' }].map(({ key, label, placeholder }) => (
+          {[{ key:'firstName', label:'First Name', placeholder:'John' }, { key:'lastName', label:'Last Name', placeholder:'Doe' }, { key:'company', label:'Company', placeholder:'Optional' }].map(({ key, label, placeholder }) => (
             <div key={key}>
               <label style={{ fontSize:'12px', fontWeight:600, color:'#475569', display:'block', marginBottom:'4px' }}>{label}</label>
               <input value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} placeholder={placeholder}
@@ -159,6 +161,7 @@ export default function TeamPage() {
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100vh', fontFamily:'Arial,sans-serif' }}>
       <Topbar />
+      <BackButton />
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
         <Sidebar />
         <main style={{ flex:1, background:'#F8FAFC', padding:'24px', overflowY:'auto' }}>

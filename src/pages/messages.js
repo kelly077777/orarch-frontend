@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useAuth } from '../hooks/useAuth';
 import { messages, users } from '../lib/api';
 import Topbar from '../components/Topbar';
+import BackButton from '../components/BackButton';
 import Sidebar from '../components/Sidebar';
 
 export default function MessagesPage() {
@@ -110,6 +111,7 @@ export default function MessagesPage() {
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100vh', fontFamily:'Arial,sans-serif' }}>
       <Topbar />
+      <BackButton />
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
         <Sidebar />
         <main style={{ flex:1, display:'flex', overflow:'hidden' }}>

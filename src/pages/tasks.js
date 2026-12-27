@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useAuth } from '../hooks/useAuth';
 import { tasks, projects } from '../lib/api';
 import Topbar from '../components/Topbar';
+import BackButton from '../components/BackButton';
 import Sidebar from '../components/Sidebar';
 
 const statusColor = { Open: '#2563EB', 'In Progress': '#7C3AED', Overdue: '#DC2626', Completed: '#16A34A', Canceled: '#94A3B8' };
@@ -123,6 +124,7 @@ const displayTasks = activeTab === 'Open' ? openTasks : completedTasks;
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100vh', fontFamily:'Arial,sans-serif' }}>
       <Topbar />
+      <BackButton />
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
         <Sidebar />
         <main style={{ flex:1, background:'#F8FAFC', padding:'24px', overflowY:'auto' }}>
