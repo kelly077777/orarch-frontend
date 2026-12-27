@@ -21,7 +21,7 @@ function descendants(folders, id) {
 
 const inp = { padding: '7px 10px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13, outline: 'none' };
 
-export default function PlanFolders({ projectId, folders, setFolders, docs, current, onSelect, canWrite, canDelete, onMove }) {
+export default function PlanFolders({ projectId, folders, setFolders, docs, current, onSelect, canWrite, canDelete, onMove, rootLabel, scope }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
@@ -82,7 +82,7 @@ export default function PlanFolders({ projectId, folders, setFolders, docs, curr
     fetch(API + '/folders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ name: name.trim(), code: code.trim(), projectId: projectId, organizationId: orgId, parentId: current ? current.id : null })
+      body: JSON.stringify({ name: name.trim(), code: code.trim(), projectId: projectId, organizationId: orgId, parentId: current ? current.id : null, scope: scope || 'PLANS' })
     })
       .then(function (r) {
         if (!r.ok) throw new Error(r.status === 403 ? 'You do not have permission to create folders.' : 'Could not create the folder.');
@@ -122,7 +122,7 @@ export default function PlanFolders({ projectId, folders, setFolders, docs, curr
     <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 10, padding: '10px 14px', marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 14 }}>📁</span>
-        {crumb('All plans', function () { onSelect(null); }, !current, 'root', null)}
+        {crumb((rootLabel || 'All plans'), function () { onSelect(null); }, !current, 'root', null)}
         {path.map(function (f, i) {
           const last = i === path.length - 1;
           return (

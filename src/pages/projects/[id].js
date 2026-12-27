@@ -15,6 +15,7 @@ function useIsMobile() {
 }
 import { useRouter } from 'next/router';
 import { setUrlParam, getUrlParam } from '../../lib/urlParam';
+import NewObservationModal from '../../components/NewObservationModal';
 import { useAuth } from '../../hooks/useAuth';
 import { usePerms } from '../../lib/perms';
 import WeatherPanel from '../../components/WeatherPanel';
@@ -493,12 +494,25 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
   const [expandedFolders, setExpandedFolders] = useState({});
   const [openMenu, setOpenMenu] = useState(null);
   const [viewMode, setViewMode] = useState('list');
+  const moveDocTo = function (docId, folderId) {
+    let token = '';
+    try { token = localStorage.getItem('orarch_token') || ''; } catch (e) {}
+    fetch(process.env.NEXT_PUBLIC_API_URL + '/documents/' + docId, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ folderId: folderId }) })
+      .then(function (r) { if (!r.ok) throw new Error('move'); })
+      .then(function () { setDocList(function (prev) { return prev.map(function (d) { return d.id === docId ? Object.assign({}, d, { folderId: folderId }) : d; }); }); })
+      .catch(function () { window.notify('Could not move the document.'); });
+  };
 
+  const isPlanDoc = function (d) {
+    const t = (d.documentType || '').toLowerCase();
+    return (((d.fileName || '').split('.').pop()) || '').toUpperCase() === 'DWG' || /plan|drawing|blueprint/.test(t);
+  };
   const rootFolders = folders.filter(function(f){ return !f.parentId; });
   const getChildren = function(folderId){ return folders.filter(function(f){ return f.parentId === folderId; }); };
 
   const folderDocs = docList.filter(function(d){
-    const matchFolder = selectedFolder ? d.folderId === selectedFolder.id : true;
+    if (isPlanDoc(d)) return false;
+    const matchFolder = selectedFolder ? d.folderId === selectedFolder.id : (search ? true : (!d.folderId || !folders.some(function (f) { return f.id === d.folderId; })));
     const matchSearch = !search || (d.title||d.fileName||'').toLowerCase().includes(search.toLowerCase());
     return matchFolder && matchSearch;
   });
@@ -576,21 +590,6 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
 
   return (
     <div style={{flex:1,display:'flex',overflow:'hidden',height:'100%'}}>
-      <div style={{width:'220px',background:'#fff',borderRight:'1px solid #e5e7eb',display:'flex',flexDirection:'column',flexShrink:0}}>
-        <div style={{padding:'12px',borderBottom:'1px solid #f3f4f6',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
-          <span style={{fontSize:'11px',fontWeight:700,color:'#374151',textTransform:'uppercase',letterSpacing:'0.5px'}}>Folders</span>
-          {perms.canWrite && <button onClick={function(){ setParentForNew(null); setShowNewFolder(true); }}
-            style={{background:'#eff6ff',border:'none',borderRadius:'5px',padding:'3px 8px',fontSize:'11px',color:'#2563eb',cursor:'pointer',fontWeight:600}}>+ New</button>}
-        </div>
-        
-        <div style={{flex:1,overflowY:'auto'}}>
-          {rootFolders.map(function(f){ return <FolderNode key={f.id} folder={f}/>; })}
-          {rootFolders.length === 0 && (
-            <div style={{padding:'20px 12px',textAlign:'center',fontSize:'11px',color:'#9ca3af'}}>No folders yet.<br/>Click &quot;+ New&quot; to create one.</div>
-          )}
-        </div>
-        
-      </div>
       <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
         <div style={{padding:'12px 16px',borderBottom:'1px solid #e5e7eb',display:'flex',alignItems:'center',gap:'10px',background:'#fff',flexShrink:0}}>
           <span style={{fontSize:'13px',fontWeight:600,color:'#111827'}}>{selectedFolder ? selectedFolder.name : 'All Documents'}</span>
@@ -606,6 +605,9 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
           {perms.canWrite && <button onClick={function(){ setShowUploadDoc(true); }}
             style={{padding:'6px 14px',border:'none',borderRadius:'6px',background:'#2563eb',color:'#fff',fontSize:'12px',fontWeight:600,cursor:'pointer',flexShrink:0}}>+ Upload</button>}
         </div>
+        <div style={{padding:'12px 16px 0',flexShrink:0}}>
+          <PlanFolders projectId={projectId} folders={folders} setFolders={setFolders} docs={docList.filter(function (d) { return !isPlanDoc(d); }).map(function (d) { return Object.assign({}, d, { documentType: 'plan' }); })} current={selectedFolder} onSelect={setSelectedFolder} canWrite={perms.canWrite} canDelete={perms.canDelete} onMove={moveDocTo} rootLabel="All documents" scope="DOCUMENTS" />
+        </div>
         {showUploadDoc && (
           <UploadDocumentModal projectId={projectId} folderId={selectedFolder ? selectedFolder.id : null}
             onClose={function(){ setShowUploadDoc(false); }}
@@ -617,7 +619,7 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
               {folderDocs.map(function(doc){
                 const ext = getExt(doc.fileName);
                 return (
-                  <div key={doc.id} style={{background:'#fff',border:'1px solid #e5e7eb',borderRadius:'10px',padding:'14px',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:'8px',textAlign:'center'}}
+                  <div key={doc.id} draggable={perms.canWrite} onDragStart={function(e){ e.dataTransfer.setData('text/plain', String(doc.id)); }} style={{background:'#fff',border:'1px solid #e5e7eb',borderRadius:'10px',padding:'14px',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:'8px',textAlign:'center'}}
                     onMouseEnter={function(e){ e.currentTarget.style.borderColor='#2563eb'; e.currentTarget.style.boxShadow='0 2px 8px rgba(37,99,235,0.1)'; }}
                     onMouseLeave={function(e){ e.currentTarget.style.borderColor='#e5e7eb'; e.currentTarget.style.boxShadow='none'; }}>
                     <div style={{width:'48px',height:'48px',background:extBg[ext]||'#f1f5f9',borderRadius:'8px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'12px',fontWeight:700,color:extColor[ext]||'#374151'}}>{ext||'FILE'}</div>
@@ -642,7 +644,7 @@ function DocumentsTab({ projectId, docList, setDocList, folders, setFolders }) {
               {folderDocs.map(function(doc){
                 const ext = getExt(doc.fileName);
                 return (
-                  <tr key={doc.id} style={{borderBottom:'1px solid #f3f4f6',cursor:'pointer'}}
+                  <tr key={doc.id} draggable={perms.canWrite} onDragStart={function(e){ e.dataTransfer.setData('text/plain', String(doc.id)); }} style={{borderBottom:'1px solid #f3f4f6',cursor:'pointer'}}
                     onMouseEnter={function(e){ e.currentTarget.style.background='#f9fafb'; }}
                     onMouseLeave={function(e){ e.currentTarget.style.background='transparent'; }}>
                     <td style={{padding:'10px 16px'}}>
@@ -2069,6 +2071,8 @@ function ObservationsTab({ projectId, onOpenDoc }) {
   const [fStatus, setFStatus] = useState('ALL');
   const [fPriority, setFPriority] = useState('ALL');
   const [q, setQ] = useState('');
+  const [showNew, setShowNew] = useState(false);
+  const [planDocs, setPlanDocs] = useState([]);
 
   function hdr() {
     return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('orarch_token') };
@@ -2086,6 +2090,10 @@ function ObservationsTab({ projectId, onOpenDoc }) {
       setList(Array.isArray(res[0]) ? res[0] : []);
       const m = {};
       (Array.isArray(res[1]) ? res[1] : []).forEach(function (d) { m[d.id] = d.title || d.fileName || 'Document'; });
+      setPlanDocs((Array.isArray(res[1]) ? res[1] : []).filter(function (d) {
+        const ty = (d.documentType || '').toLowerCase();
+        return String(d.projectId) === String(projectId) && ((((d.fileName || '').split('.').pop()) || '').toUpperCase() === 'DWG' || /plan|drawing|blueprint/.test(ty));
+      }));
       setDocs(m);
       setLoading(false);
     }).catch(function () {
@@ -2170,6 +2178,8 @@ function ObservationsTab({ projectId, onOpenDoc }) {
           <option value="MEDIUM">Medium</option>
           <option value="LOW">Low</option>
         </select>
+        {perms.canWrite && <button onClick={function () { setShowNew(true); }} style={{ padding: '8px 16px', border: 'none', borderRadius: '8px', background: '#2563eb', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', marginLeft: 'auto' }}>+ New observation</button>}
+        {showNew && <NewObservationModal projectId={projectId} plans={planDocs} companies={Array.from(new Set(list.map(function (o) { return o.responsibleCompany; }).filter(Boolean)))} onClose={function () { setShowNew(false); }} onCreated={function (o) { setList(function (prev) { return [o].concat(prev); }); setShowNew(false); window.notify('Observation created.', 'success'); }} />}
       </div>
 
       <div style={Object.assign({}, box, { overflowX: 'auto' })}>
@@ -2482,7 +2492,7 @@ export default function ProjectDetailPage() {
           )}
 
           {activeSection === 'documents' && (
-            <DocumentsTab projectId={id} docList={docList} setDocList={setDocList} folders={folders} setFolders={setFolders} />
+            <DocumentsTab projectId={id} docList={docList} setDocList={setDocList} folders={folders.filter(function (f) { return f.scope === 'DOCUMENTS'; })} setFolders={setFolders} />
           )}
           {false && (
             <div style={{ flex: 1, overflowY: 'auto', padding: '0 28px 24px' }}>
@@ -2529,7 +2539,7 @@ export default function ProjectDetailPage() {
 
           {/* Placeholder for other sections */}
           {activeSection === 'plans' && (
-            <PlansTab projectId={id} docList={docList} setDocList={setDocList} folders={folders} setFolders={setFolders} onUploadClick={()=>setShowUpload(true)} />
+            <PlansTab projectId={id} docList={docList} setDocList={setDocList} folders={folders.filter(function (f) { return (f.scope || 'PLANS') === 'PLANS'; })} setFolders={setFolders} onUploadClick={()=>setShowUpload(true)} />
           )}
 
           {activeSection === 'tasks' && (
