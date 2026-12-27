@@ -18,6 +18,8 @@ import { useAuth } from '../../hooks/useAuth';
 import { usePerms } from '../../lib/perms';
 import WeatherPanel from '../../components/WeatherPanel';
 import LocationPicker from '../../components/LocationPicker';
+import PdfThumb from '../../components/PdfThumb';
+import EditPlanModal from '../../components/EditPlanModal';
 import { projects, documents, approvals, notifications, folders as foldersApi, documentTypes as docTypesApi } from '../../lib/api';
 import Topbar from '../../components/Topbar';
 
@@ -777,11 +779,13 @@ const PLAN_DISCIPLINES = ['All','Architecture','Structure','MEP','Electrical','P
 const planStatusBg    = { APPROVED:'#dcfce7', PENDING:'#fef9c3', REJECTED:'#fee2e2', DRAFT:'#f1f5f9', IN_REVIEW:'#ede9fe' };
 const planStatusColor = { APPROVED:'#15803d', PENDING:'#a16207', REJECTED:'#dc2626', DRAFT:'#64748b', IN_REVIEW:'#7c3aed' };
 
-function PlansTab({ projectId, docList, onUploadClick }) {
+function PlansTab({ projectId, docList, setDocList, onUploadClick }) {
   const perms = usePerms();
   const [discipline, setDiscipline] = useState('All');
   const [search, setSearch] = useState('');
   const [view, setView] = useState('grid');
+  const [editDoc, setEditDoc] = useState(null);
+  const openDoc = function (doc) { window.location.href = '/document-detail/?id=' + doc.id + '&projectId=' + (doc.projectId || projectId); };
 
   // Filter to plan-type documents (DWG, PDF, images)
   const planDocs = docList.filter(d => {
@@ -801,6 +805,7 @@ function PlansTab({ projectId, docList, onUploadClick }) {
 
   return (
     <div style={{flex:1,overflowY:'auto',padding:'0 28px 24px',background:'#f9fafb'}}>
+      {editDoc && <EditPlanModal doc={editDoc} onClose={()=>setEditDoc(null)} onSaved={function(u){ setDocList(function(prev){ return prev.map(function(d){ return d.id===u.id ? Object.assign({}, d, u) : d; }); }); setEditDoc(null); }} />}
       {/* Toolbar */}
       <div style={{display:'flex',gap:'8px',marginBottom:'16px',flexWrap:'wrap',alignItems:'center'}}>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search plans..."
@@ -832,10 +837,12 @@ function PlansTab({ projectId, docList, onUploadClick }) {
                 style={{background:'#fff',borderRadius:'10px',border:'1px solid #e5e7eb',overflow:'hidden',cursor:'pointer',transition:'box-shadow 0.15s'}}
                 onMouseEnter={e=>e.currentTarget.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'}
                 onMouseLeave={e=>e.currentTarget.style.boxShadow='none'}
-                onClick={()=>openFile(doc.fileUrl)}>
+                onClick={()=>openDoc(doc)}>
                 {/* Preview area */}
                 <div style={{height:'130px',background:isImage?'#f9fafb':'#f1f5f9',display:'flex',alignItems:'center',justifyContent:'center',borderBottom:'1px solid #f3f4f6',position:'relative'}}>
-                  {isImage && doc.fileUrl ? (
+                  {ext === 'PDF' && doc.fileUrl ? (
+                    <PdfThumb src={doc.fileUrl} />
+                  ) : isImage && doc.fileUrl ? (
                     <SignedImg src={doc.fileUrl} alt={doc.title} style={{width:'100%',height:'100%',objectFit:'cover'}} />
                   ) : (
                     <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'8px'}}>
@@ -855,6 +862,7 @@ function PlansTab({ projectId, docList, onUploadClick }) {
                     <span style={{fontSize:'11px',color:'#9ca3af'}}>{doc.discipline||'—'}</span>
                     <span style={{fontSize:'10px',color:'#6b7280'}}>v{doc.currentVersion||'1.0'}</span>
                   </div>
+                  {perms.canWrite && <button onClick={function(e){ e.stopPropagation(); setEditDoc(doc); }} style={{marginTop:'8px',width:'100%',padding:'4px 0',border:'1px solid #e5e7eb',borderRadius:'6px',background:'#fff',color:'#2563eb',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>Edit</button>}
                 </div>
               </div>
             );
@@ -877,7 +885,7 @@ function PlansTab({ projectId, docList, onUploadClick }) {
         <div style={{background:'#fff',borderRadius:'10px',border:'1px solid #e5e7eb',overflow:'hidden'}}>
           <table style={{width:'100%',borderCollapse:'collapse'}}>
             <thead><tr style={{background:'#f9fafb',borderBottom:'1px solid #e5e7eb'}}>
-              {['Name','Type','Discipline','Status','Version','Date'].map(h=>(
+              {['Name','Type','Discipline','Status','Version','Date',''].map(h=>(
                 <th key={h} style={{padding:'10px 16px',fontSize:'11px',fontWeight:600,color:'#6b7280',textAlign:'left',textTransform:'uppercase',letterSpacing:'0.4px'}}>{h}</th>
               ))}
             </tr></thead>
@@ -885,7 +893,7 @@ function PlansTab({ projectId, docList, onUploadClick }) {
               {planDocs.map(doc=>{
                 const ext = getExt(doc.fileName);
                 return (
-                  <tr key={doc.id} onClick={()=>openFile(doc.fileUrl)}
+                  <tr key={doc.id} onClick={()=>openDoc(doc)}
                     style={{borderBottom:'1px solid #f9fafb',cursor:'pointer'}}
                     onMouseEnter={e=>e.currentTarget.style.background='#f9fafb'}
                     onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
@@ -902,6 +910,7 @@ function PlansTab({ projectId, docList, onUploadClick }) {
                     </td>
                     <td style={{padding:'11px 16px',fontSize:'12px',color:'#6b7280'}}>v{doc.currentVersion||'1.0'}</td>
                     <td style={{padding:'11px 16px',fontSize:'12px',color:'#6b7280'}}>{doc.createdAt?new Date(doc.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—'}</td>
+                    <td style={{padding:'11px 16px'}}>{perms.canWrite && <button onClick={function(e){ e.stopPropagation(); setEditDoc(doc); }} style={{padding:'3px 10px',border:'1px solid #e5e7eb',borderRadius:'6px',background:'#fff',color:'#2563eb',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>Edit</button>}</td>
                   </tr>
                 );
               })}
@@ -2444,7 +2453,7 @@ export default function ProjectDetailPage() {
 
           {/* Placeholder for other sections */}
           {activeSection === 'plans' && (
-            <PlansTab projectId={id} docList={docList} onUploadClick={()=>setShowUpload(true)} />
+            <PlansTab projectId={id} docList={docList} setDocList={setDocList} onUploadClick={()=>setShowUpload(true)} />
           )}
 
           {activeSection === 'tasks' && (
